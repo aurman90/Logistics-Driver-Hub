@@ -5,12 +5,43 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 
+import Home from "@/pages/Home";
+import Landing from "@/pages/Landing";
+
+import AdminHome from "@/pages/admin/AdminHome";
+import AdminTemplates from "@/pages/admin/AdminTemplates";
+import AdminLogs from "@/pages/admin/AdminLogs";
+import AdminNotifications from "@/pages/admin/AdminNotifications";
+
+import DriverLogin from "@/pages/driver/DriverLogin";
+import DriverDashboard from "@/pages/driver/DriverDashboard";
+import DriverTripNew from "@/pages/driver/DriverTripNew";
+import DriverTrips from "@/pages/driver/DriverTrips";
+import DriverEarnings from "@/pages/driver/DriverEarnings";
+import DriverNotifications from "@/pages/driver/DriverNotifications";
+
 function Router() {
   return (
     <Switch>
-      {/* Add pages below */}
-      {/* <Route path="/" component={Home}/> */}
-      {/* Fallback to 404 */}
+      {/* Public / Root */}
+      <Route path="/" component={Home} />
+      <Route path="/landing" component={Landing} />
+
+      {/* Admin */}
+      <Route path="/admin" component={AdminHome} />
+      <Route path="/admin/templates" component={AdminTemplates} />
+      <Route path="/admin/logs" component={AdminLogs} />
+      <Route path="/admin/notifications" component={AdminNotifications} />
+
+      {/* Driver (Mobile RTL) */}
+      <Route path="/driver/login" component={DriverLogin} />
+      <Route path="/driver" component={DriverDashboard} />
+      <Route path="/driver/trips/new" component={DriverTripNew} />
+      <Route path="/driver/trips" component={DriverTrips} />
+      <Route path="/driver/earnings" component={DriverEarnings} />
+      <Route path="/driver/notifications" component={DriverNotifications} />
+
+      {/* Fallback */}
       <Route component={NotFound} />
     </Switch>
   );

@@ -1,0 +1,284 @@
+import { z } from "zod";
+import {
+  insertTripSchema,
+  insertMessageTemplateSchema,
+  messageTemplates,
+  messageLogs,
+  trips,
+  drivers,
+  notifications,
+} from "./schema";
+
+// ============================================
+// SHARED ERROR SCHEMAS
+// ============================================
+export const errorSchemas = {
+  validation: z.object({
+    message: z.string(),
+    field: z.string().optional(),
+  }),
+  notFound: z.object({
+    message: z.string(),
+  }),
+  internal: z.object({
+    message: z.string(),
+  }),
+  unauthorized: z.object({
+    message: z.string(),
+  }),
+};
+
+// ============================================
+// COMMON SCHEMAS
+// ============================================
+const phoneSchema = z
+  .string()
+  .min(7)
+  .max(32)
+  .regex(/^[+0-9\s-]+$/);
+
+// ============================================
+// API CONTRACT
+// ============================================
+export const api = {
+  auth: {
+    currentUser: {
+      method: "GET" as const,
+      path: "/api/auth/user" as const,
+      responses: {
+        200: z.any(),
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+
+  driver: {
+    // Simulation OTP endpoints for driver mobile login
+    requestOtp: {
+      method: "POST" as const,
+      path: "/api/driver/auth/otp/request" as const,
+      input: z.object({ phoneNumber: phoneSchema }),
+      responses: {
+        200: z.object({ ok: z.literal(true) }),
+        400: errorSchemas.validation,
+      },
+    },
+    verifyOtp: {
+      method: "POST" as const,
+      path: "/api/driver/auth/otp/verify" as const,
+      input: z.object({ phoneNumber: phoneSchema, code: z.string().min(4).max(8) }),
+      responses: {
+        200: z.object({ ok: z.boolean() }),
+        400: errorSchemas.validation,
+      },
+    },
+
+    me: {
+      method: "GET" as const,
+      path: "/api/driver/me" as const,
+      responses: {
+        200: z.custom<typeof drivers.$inferSelect>().nullable(),
+        401: errorSchemas.unauthorized,
+      },
+    },
+
+    trips: {
+      listMine: {
+        method: "GET" as const,
+        path: "/api/driver/trips" as const,
+        input: z
+          .object({
+            limit: z.coerce.number().int().min(1).max(200).optional(),
+            cursor: z.coerce.number().int().min(0).optional(),
+          })
+          .optional(),
+        responses: {
+          200: z.array(z.custom<typeof trips.$inferSelect>()),
+          401: errorSchemas.unauthorized,
+        },
+      },
+      create: {
+        method: "POST" as const,
+        path: "/api/driver/trips" as const,
+        input: insertTripSchema.extend({
+          fareAmount: z.coerce.number().int().min(0).default(0),
+        }),
+        responses: {
+          201: z.custom<typeof trips.$inferSelect>(),
+          400: errorSchemas.validation,
+          401: errorSchemas.unauthorized,
+        },
+      },
+      earningsSummary: {
+        method: "GET" as const,
+        path: "/api/driver/earnings" as const,
+        input: z
+          .object({
+            fromDate: z.string().optional(),
+            toDate: z.string().optional(),
+          })
+          .optional(),
+        responses: {
+          200: z.object({
+            totalTrips: z.number().int(),
+            totalEarnings: z.number().int(),
+            fromDate: z.string().optional(),
+            toDate: z.string().optional(),
+          }),
+          401: errorSchemas.unauthorized,
+        },
+      },
+    },
+
+    notifications: {
+      listMine: {
+        method: "GET" as const,
+        path: "/api/driver/notifications" as const,
+        input: z
+          .object({
+            limit: z.coerce.number().int().min(1).max(200).optional(),
+          })
+          .optional(),
+        responses: {
+          200: z.array(z.custom<typeof notifications.$inferSelect>()),
+          401: errorSchemas.unauthorized,
+        },
+      },
+      markRead: {
+        method: "POST" as const,
+        path: "/api/driver/notifications/:id/read" as const,
+        responses: {
+          200: z.custom<typeof notifications.$inferSelect>(),
+          401: errorSchemas.unauthorized,
+          404: errorSchemas.notFound,
+        },
+      },
+      unreadCount: {
+        method: "GET" as const,
+        path: "/api/driver/notifications/unread-count" as const,
+        responses: {
+          200: z.object({ count: z.number().int() }),
+          401: errorSchemas.unauthorized,
+        },
+      },
+    },
+  },
+
+  admin: {
+    messageTemplates: {
+      list: {
+        method: "GET" as const,
+        path: "/api/admin/message-templates" as const,
+        responses: {
+          200: z.array(z.custom<typeof messageTemplates.$inferSelect>()),
+          401: errorSchemas.unauthorized,
+        },
+      },
+      update: {
+        method: "PATCH" as const,
+        path: "/api/admin/message-templates/:key" as const,
+        input: insertMessageTemplateSchema
+          .pick({ enabled: true, body: true })
+          .partial()
+          .extend({
+            enabled: z.coerce.boolean().optional(),
+          }),
+        responses: {
+          200: z.custom<typeof messageTemplates.$inferSelect>(),
+          400: errorSchemas.validation,
+          401: errorSchemas.unauthorized,
+          404: errorSchemas.notFound,
+        },
+      },
+    },
+
+    messageLogs: {
+      list: {
+        method: "GET" as const,
+        path: "/api/admin/message-logs" as const,
+        input: z
+          .object({
+            limit: z.coerce.number().int().min(1).max(500).optional(),
+          })
+          .optional(),
+        responses: {
+          200: z.array(z.custom<typeof messageLogs.$inferSelect>()),
+          401: errorSchemas.unauthorized,
+        },
+      },
+    },
+
+    notifications: {
+      list: {
+        method: "GET" as const,
+        path: "/api/admin/notifications" as const,
+        input: z
+          .object({
+            limit: z.coerce.number().int().min(1).max(500).optional(),
+          })
+          .optional(),
+        responses: {
+          200: z.array(z.custom<typeof notifications.$inferSelect>()),
+          401: errorSchemas.unauthorized,
+        },
+      },
+    },
+  },
+};
+
+// REQUIRED: buildUrl helper
+export function buildUrl(
+  path: string,
+  params?: Record<string, string | number>,
+): string {
+  let url = path;
+  if (params) {
+    Object.entries(params).forEach(([key, value]) => {
+      if (url.includes(`:${key}`)) {
+        url = url.replace(`:${key}`, String(value));
+      }
+    });
+  }
+  return url;
+}
+
+// ============================================
+// TYPE HELPERS — Infer types from schemas
+// ============================================
+export type RequestOtpInput = z.infer<typeof api.driver.requestOtp.input>;
+export type VerifyOtpInput = z.infer<typeof api.driver.verifyOtp.input>;
+
+export type DriverMeResponse = z.infer<typeof api.driver.me.responses[200]>;
+
+export type DriverTripsListResponse = z.infer<
+  typeof api.driver.trips.listMine.responses[200]
+>;
+export type DriverTripCreateInput = z.infer<typeof api.driver.trips.create.input>;
+export type DriverTripCreateResponse = z.infer<
+  typeof api.driver.trips.create.responses[201]
+>;
+export type EarningsSummaryResponse = z.infer<
+  typeof api.driver.trips.earningsSummary.responses[200]
+>;
+
+export type DriverNotificationsListResponse = z.infer<
+  typeof api.driver.notifications.listMine.responses[200]
+>;
+export type UnreadCountResponse = z.infer<
+  typeof api.driver.notifications.unreadCount.responses[200]
+>;
+
+export type MessageTemplatesListResponse = z.infer<
+  typeof api.admin.messageTemplates.list.responses[200]
+>;
+export type UpdateMessageTemplateInput = z.infer<
+  typeof api.admin.messageTemplates.update.input
+>;
+
+export type MessageLogsListResponse = z.infer<
+  typeof api.admin.messageLogs.list.responses[200]
+>;
+
+export type AdminNotificationsListResponse = z.infer<
+  typeof api.admin.notifications.list.responses[200]
+>;

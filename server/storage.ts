@@ -1,38 +1,299 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import {
+  drivers,
+  messageLogs,
+  messageTemplates,
+  notifications,
+  trips,
+  type Driver,
+  type EarningsSummaryResponse,
+  type InsertTrip,
+  type MessageLog,
+  type MessageTemplate,
+  type Notification,
+  type Trip,
+  type UpdateMessageTemplateRequest,
+} from "@shared/schema";
+import { db } from "./db";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // Driver context (OTP simulation)
+  getOrCreateDriverByPhone(phoneNumber: string): Promise<Driver>;
+  getDriverById(id: number): Promise<Driver | undefined>;
+
+  // Trips
+  listTripsForDriver(driverId: number, limit: number, cursor?: number): Promise<Trip[]>;
+  createTripForDriver(driverId: number, input: InsertTrip): Promise<Trip>;
+  getEarningsSummary(driverId: number, fromDate?: string, toDate?: string): Promise<EarningsSummaryResponse>;
+
+  // Message templates + logs
+  listMessageTemplates(): Promise<MessageTemplate[]>;
+  updateMessageTemplate(key: string, updates: UpdateMessageTemplateRequest): Promise<MessageTemplate | undefined>;
+  addMessageLog(log: Omit<MessageLog, "id" | "createdAt">): Promise<MessageLog>;
+  listMessageLogs(limit: number): Promise<MessageLog[]>;
+
+  // Notifications
+  addNotification(notification: Omit<Notification, "id" | "createdAt" | "isRead"> & { isRead?: boolean }): Promise<Notification>;
+  listNotificationsForDriver(driverId: number, limit: number): Promise<Notification[]>;
+  listNotificationsForAdmin(limit: number): Promise<Notification[]>;
+  markNotificationRead(driverId: number, id: number): Promise<Notification | undefined>;
+  getUnreadCount(driverId: number): Promise<number>;
+
+  // Seed
+  seedIfEmpty(): Promise<void>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+export class DatabaseStorage implements IStorage {
+  async getOrCreateDriverByPhone(phoneNumber: string): Promise<Driver> {
+    const existing = await db
+      .select()
+      .from(drivers)
+      .where(eq(drivers.phoneNumber, phoneNumber))
+      .limit(1);
 
-  constructor() {
-    this.users = new Map();
+    if (existing[0]) return existing[0];
+
+    const [created] = await db
+      .insert(drivers)
+      .values({
+        phoneNumber,
+        fullName: "سائق", // generic Arabic name; can be updated later
+        isActive: true,
+      })
+      .returning();
+
+    return created;
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getDriverById(id: number): Promise<Driver | undefined> {
+    const [driver] = await db.select().from(drivers).where(eq(drivers.id, id)).limit(1);
+    return driver;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async listTripsForDriver(driverId: number, limit: number, cursor?: number): Promise<Trip[]> {
+    const where = cursor ? and(eq(trips.driverId, driverId), gt(trips.id, cursor)) : eq(trips.driverId, driverId);
+
+    return db
+      .select()
+      .from(trips)
+      .where(where)
+      .orderBy(desc(trips.createdAt), desc(trips.id))
+      .limit(limit);
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async createTripForDriver(driverId: number, input: InsertTrip): Promise<Trip> {
+    const [created] = await db
+      .insert(trips)
+      .values({
+        ...input,
+        driverId,
+      })
+      .returning();
+
+    return created;
+  }
+
+  async getEarningsSummary(driverId: number, fromDate?: string, toDate?: string): Promise<EarningsSummaryResponse> {
+    const conditions = [eq(trips.driverId, driverId)];
+
+    if (fromDate) {
+      conditions.push(sql`${trips.createdAt} >= ${new Date(fromDate)}` as any);
+    }
+    if (toDate) {
+      conditions.push(sql`${trips.createdAt} <= ${new Date(toDate)}` as any);
+    }
+
+    const [row] = await db
+      .select({
+        totalTrips: sql<number>`count(*)`.mapWith(Number),
+        totalEarnings: sql<number>`coalesce(sum(${trips.fareAmount}), 0)`.mapWith(Number),
+      })
+      .from(trips)
+      .where(and(...conditions));
+
+    return {
+      totalTrips: row?.totalTrips ?? 0,
+      totalEarnings: row?.totalEarnings ?? 0,
+      fromDate,
+      toDate,
+    };
+  }
+
+  async listMessageTemplates(): Promise<MessageTemplate[]> {
+    return db.select().from(messageTemplates).orderBy(messageTemplates.key);
+  }
+
+  async updateMessageTemplate(
+    key: string,
+    updates: UpdateMessageTemplateRequest,
+  ): Promise<MessageTemplate | undefined> {
+    const [updated] = await db
+      .update(messageTemplates)
+      .set({
+        ...updates,
+        updatedAt: new Date(),
+      })
+      .where(eq(messageTemplates.key, key))
+      .returning();
+
+    return updated;
+  }
+
+  async addMessageLog(log: Omit<MessageLog, "id" | "createdAt">): Promise<MessageLog> {
+    const [created] = await db
+      .insert(messageLogs)
+      .values({
+        ...log,
+      })
+      .returning();
+
+    return created;
+  }
+
+  async listMessageLogs(limit: number): Promise<MessageLog[]> {
+    return db
+      .select()
+      .from(messageLogs)
+      .orderBy(desc(messageLogs.createdAt), desc(messageLogs.id))
+      .limit(limit);
+  }
+
+  async addNotification(
+    notification: Omit<Notification, "id" | "createdAt" | "isRead"> & { isRead?: boolean },
+  ): Promise<Notification> {
+    const [created] = await db
+      .insert(notifications)
+      .values({
+        ...notification,
+        isRead: notification.isRead ?? false,
+      })
+      .returning();
+
+    return created;
+  }
+
+  async listNotificationsForDriver(driverId: number, limit: number): Promise<Notification[]> {
+    return db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.driverId, driverId))
+      .orderBy(desc(notifications.createdAt), desc(notifications.id))
+      .limit(limit);
+  }
+
+  async listNotificationsForAdmin(limit: number): Promise<Notification[]> {
+    return db
+      .select()
+      .from(notifications)
+      .where(isNull(notifications.driverId))
+      .orderBy(desc(notifications.createdAt), desc(notifications.id))
+      .limit(limit);
+  }
+
+  async markNotificationRead(driverId: number, id: number): Promise<Notification | undefined> {
+    const [updated] = await db
+      .update(notifications)
+      .set({ isRead: true })
+      .where(and(eq(notifications.id, id), eq(notifications.driverId, driverId)))
+      .returning();
+
+    return updated;
+  }
+
+  async getUnreadCount(driverId: number): Promise<number> {
+    const [row] = await db
+      .select({ count: sql<number>`count(*)`.mapWith(Number) })
+      .from(notifications)
+      .where(and(eq(notifications.driverId, driverId), eq(notifications.isRead, false)));
+
+    return row?.count ?? 0;
+  }
+
+  async seedIfEmpty(): Promise<void> {
+    const existingDrivers = await db.select({ id: drivers.id }).from(drivers).limit(1);
+    if (existingDrivers.length === 0) {
+      const [d1] = await db
+        .insert(drivers)
+        .values({
+          fullName: "أحمد السائق",
+          phoneNumber: "+966500000001",
+          isActive: true,
+        })
+        .returning();
+
+      await db
+        .insert(trips)
+        .values([
+          {
+            driverId: d1.id,
+            invoiceNumber: "INV-1001",
+            origin: "الرياض",
+            destination: "جدة",
+            customerPhoneNumber: "+966511111111",
+            fareAmount: 250,
+          },
+          {
+            driverId: d1.id,
+            invoiceNumber: "INV-1002",
+            origin: "الرياض",
+            destination: "الدمام",
+            customerPhoneNumber: "+966522222222",
+            fareAmount: 180,
+          },
+        ])
+        .returning();
+    }
+
+    const existingTemplates = await db
+      .select({ id: messageTemplates.id })
+      .from(messageTemplates)
+      .limit(1);
+
+    if (existingTemplates.length === 0) {
+      await db
+        .insert(messageTemplates)
+        .values([
+          {
+            key: "driver_trip_saved",
+            enabled: true,
+            body: "تم تسجيل رحلتك بنجاح — رقم الفاتورة: {{invoiceNumber}}",
+          },
+          {
+            key: "admin_trip_saved",
+            enabled: true,
+            body: "تم تسجيل رحلة جديدة بواسطة {{driverName}}",
+          },
+          {
+            key: "customer_trip_saved",
+            enabled: false,
+            body: "تم شحن الطلب — رقم الفاتورة: {{invoiceNumber}}",
+          },
+        ])
+        .returning();
+    }
+
+    const existingNotifications = await db
+      .select({ id: notifications.id })
+      .from(notifications)
+      .limit(1);
+
+    if (existingNotifications.length === 0) {
+      await db
+        .insert(notifications)
+        .values([
+          {
+            type: "new_trip",
+            severity: "info",
+            title: "رحلة جديدة",
+            message: "تم تجهيز النظام للتنبيهات الذكية.",
+            driverId: null,
+            tripId: null,
+            isRead: false,
+          },
+        ])
+        .returning();
+    }
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

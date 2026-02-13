@@ -1,18 +1,248 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+  uniqueIndex,
+  varchar,
+} from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// ============================================
+// AUTH TABLES (Replit Auth) — REQUIRED
+// ============================================
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
-});
-
-export type InsertUser = z.infer<typeof insertUserSchema>;
+export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
+
+// ============================================
+// APP DOMAIN: Drivers / Trips / WhatsApp simulation / Notifications
+// ============================================
+
+export const drivers = pgTable(
+  "drivers",
+  {
+    id: serial("id").primaryKey(),
+
+    // Link to authenticated user (optional for now, but helpful for ownership)
+    userId: varchar("user_id").references(() => users.id, { onDelete: "set null" }),
+
+    fullName: text("full_name").notNull(),
+    phoneNumber: varchar("phone_number", { length: 32 }).notNull(),
+    isActive: boolean("is_active").notNull().default(true),
+
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("drivers_phone_unique").on(table.phoneNumber),
+    index("drivers_user_id_idx").on(table.userId),
+  ],
+);
+
+export type Driver = typeof drivers.$inferSelect;
+export const insertDriverSchema = createInsertSchema(drivers).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertDriver = z.infer<typeof insertDriverSchema>;
+
+export const trips = pgTable(
+  "trips",
+  {
+    id: serial("id").primaryKey(),
+    driverId: integer("driver_id")
+      .notNull()
+      .references(() => drivers.id, { onDelete: "restrict" }),
+
+    // "invoice number" / "receipt number" used in messages
+    invoiceNumber: varchar("invoice_number", { length: 32 }).notNull(),
+
+    // Optional fields that can be extended later
+    origin: text("origin"),
+    destination: text("destination"),
+    customerPhoneNumber: varchar("customer_phone_number", { length: 32 }),
+
+    fareAmount: integer("fare_amount").notNull().default(0),
+
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("trips_invoice_unique").on(table.invoiceNumber),
+    index("trips_driver_id_idx").on(table.driverId),
+    index("trips_created_at_idx").on(table.createdAt),
+  ],
+);
+
+export type Trip = typeof trips.$inferSelect;
+export const insertTripSchema = createInsertSchema(trips).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertTrip = z.infer<typeof insertTripSchema>;
+
+export const messageTemplates = pgTable(
+  "message_templates",
+  {
+    id: serial("id").primaryKey(),
+
+    // driver_trip_saved | admin_trip_saved | customer_trip_saved
+    key: varchar("key", { length: 64 }).notNull(),
+
+    enabled: boolean("enabled").notNull().default(true),
+    body: text("body").notNull(),
+
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("message_templates_key_unique").on(table.key)],
+);
+
+export type MessageTemplate = typeof messageTemplates.$inferSelect;
+export const insertMessageTemplateSchema = createInsertSchema(
+  messageTemplates,
+).omit({ id: true, updatedAt: true });
+export type InsertMessageTemplate = z.infer<typeof insertMessageTemplateSchema>;
+
+export type MessageRecipient = "driver" | "admin" | "customer";
+export type MessageChannel = "whatsapp";
+export type MessageStatus = "queued" | "sent" | "failed";
+
+export const messageLogs = pgTable(
+  "message_logs",
+  {
+    id: serial("id").primaryKey(),
+    channel: varchar("channel", { length: 32 }).notNull(),
+    recipientType: varchar("recipient_type", { length: 32 }).notNull(),
+
+    // in simulation we store phone numbers as strings
+    to: varchar("to", { length: 64 }),
+
+    templateKey: varchar("template_key", { length: 64 }).notNull(),
+    renderedBody: text("rendered_body").notNull(),
+
+    relatedTripId: integer("related_trip_id").references(() => trips.id, {
+      onDelete: "set null",
+    }),
+
+    status: varchar("status", { length: 32 }).notNull().default("queued"),
+    error: text("error"),
+
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("message_logs_trip_idx").on(table.relatedTripId),
+    index("message_logs_created_at_idx").on(table.createdAt),
+  ],
+);
+
+export type MessageLog = typeof messageLogs.$inferSelect;
+
+export type NotificationType =
+  | "new_trip"
+  | "invoice_generated"
+  | "monthly_payroll"
+  | "driver_activity";
+
+export type NotificationSeverity = "info" | "warning" | "success";
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: serial("id").primaryKey(),
+    type: varchar("type", { length: 64 }).notNull(),
+    severity: varchar("severity", { length: 32 }).notNull().default("info"),
+    title: text("title").notNull(),
+    message: text("message").notNull(),
+
+    driverId: integer("driver_id").references(() => drivers.id, {
+      onDelete: "set null",
+    }),
+    tripId: integer("trip_id").references(() => trips.id, {
+      onDelete: "set null",
+    }),
+
+    isRead: boolean("is_read").notNull().default(false),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("notifications_driver_idx").on(table.driverId),
+    index("notifications_created_at_idx").on(table.createdAt),
+  ],
+);
+
+export type Notification = typeof notifications.$inferSelect;
+
+// ============================================
+// EXPLICIT API CONTRACT TYPES
+// ============================================
+
+export type CreateTripRequest = InsertTrip;
+export type TripResponse = Trip;
+export type TripsListResponse = Trip[];
+
+export type EarningsSummaryResponse = {
+  totalTrips: number;
+  totalEarnings: number;
+  fromDate?: string;
+  toDate?: string;
+};
+
+export type DriverMeResponse = Driver | null;
+
+export type NotificationResponse = Notification;
+export type NotificationsListResponse = Notification[];
+export type UnreadCountResponse = { count: number };
+
+export type MessageTemplateResponse = MessageTemplate;
+export type MessageTemplatesListResponse = MessageTemplate[];
+
+export type MessageLogResponse = MessageLog;
+export type MessageLogsListResponse = MessageLog[];
+
+export type UpdateMessageTemplateRequest = {
+  enabled?: boolean;
+  body?: string;
+};
+
+export type CreateOtpRequest = {
+  phoneNumber: string;
+};
+
+export type VerifyOtpRequest = {
+  phoneNumber: string;
+  code: string;
+};
+
+export type VerifyOtpResponse = {
+  ok: boolean;
+};
+
+// Used by templates
+export type TemplateVariables = {
+  invoiceNumber: string;
+  driverName: string;
+};
