@@ -1,9 +1,7 @@
 import { users, type User, type UpsertUser } from "@shared/models/auth";
 import { db } from "../../db";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
-// Interface for auth storage operations
-// (IMPORTANT) These user operations are mandatory for Replit Auth.
 export interface IAuthStorage {
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
@@ -16,9 +14,15 @@ class AuthStorage implements IAuthStorage {
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
+    const [countRow] = await db.select({ count: sql<number>`count(*)`.mapWith(Number) }).from(users);
+    const isFirstUser = (countRow?.count ?? 0) === 0;
+
     const [user] = await db
       .insert(users)
-      .values(userData)
+      .values({
+        ...userData,
+        adminRole: isFirstUser ? "super_admin" : undefined,
+      } as any)
       .onConflictDoUpdate({
         target: users.id,
         set: {

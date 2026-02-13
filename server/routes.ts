@@ -3,6 +3,7 @@ import type { Server } from "http";
 import { z } from "zod";
 
 import { api } from "@shared/routes";
+import type { AdminRole } from "@shared/models/auth";
 import { storage } from "./storage";
 import { registerAuthRoutes, setupAuth } from "./replit_integrations/auth";
 
@@ -12,6 +13,42 @@ import { sendSms, sendWhatsApp, sendVerifyOtp, checkVerifyOtp, isVerifyConfigure
 
 function getDriverSession(req: any): { driverId?: number } {
   return (req.session ?? {}) as { driverId?: number };
+}
+
+const ROLE_PERMISSIONS: Record<string, string[]> = {
+  super_admin: ["manage_roles", "manage_drivers", "manage_templates", "view_logs", "view_activity", "view_notifications", "view_earnings"],
+  supervisor: ["manage_drivers", "manage_templates", "view_logs", "view_activity", "view_notifications", "view_earnings"],
+  accountant: ["view_logs", "view_activity", "view_notifications", "view_earnings"],
+};
+
+function hasPermission(role: string | null | undefined, permission: string): boolean {
+  const perms = ROLE_PERMISSIONS[role ?? "supervisor"] ?? ROLE_PERMISSIONS["supervisor"];
+  return perms.includes(permission);
+}
+
+async function logActivity(
+  actorType: "admin" | "driver" | "system",
+  actorId: string | undefined,
+  actorName: string | undefined,
+  action: string,
+  resourceType?: string,
+  resourceId?: string,
+  details?: string,
+) {
+  try {
+    await storage.addActivityLog({ actorType, actorId, actorName, action, resourceType, resourceId, details });
+  } catch (err) {
+    console.error("[ActivityLog] Failed to log:", err);
+  }
+}
+
+function getAdminInfo(req: any): { id: string; name: string; role: string } {
+  const sub = req.user?.claims?.sub ?? "";
+  const name = req.user?.claims?.first_name
+    ? `${req.user.claims.first_name} ${req.user.claims.last_name ?? ""}`.trim()
+    : req.user?.claims?.email ?? "Admin";
+  const role = req.user?.adminRole ?? "supervisor";
+  return { id: sub, name, role };
 }
 
 export async function registerRoutes(
@@ -158,6 +195,7 @@ export async function registerRoutes(
           notifyCustomer: Boolean(created.customerPhoneNumber),
           adminPhoneNumber: process.env.ADMIN_PHONE_NUMBER,
         });
+        await logActivity("driver", String(driverId), driver.fullName, "create_trip", "trip", String(created.id), `فاتورة: ${created.invoiceNumber}`);
       }
 
       res.status(201).json(created);
@@ -207,12 +245,28 @@ export async function registerRoutes(
   // --------------------------------------------
   // ADMIN (requires Replit login)
   // --------------------------------------------
-  // Keep admin simple: check req.isAuthenticated
   function requireAdmin(req: any, res: any, next: any) {
     if (!req.isAuthenticated?.() || !req.user?.claims?.sub) {
       return res.status(401).json({ message: "Unauthorized" });
     }
-    next();
+    const userId = req.user.claims.sub;
+    storage.listAdminUsers().then((allUsers) => {
+      const u = allUsers.find((u) => u.id === userId);
+      req.user.adminRole = u?.adminRole ?? "accountant";
+      next();
+    }).catch(() => {
+      req.user.adminRole = "accountant";
+      next();
+    });
+  }
+
+  function requirePermission(permission: string) {
+    return (req: any, res: any, next: any) => {
+      if (!hasPermission(req.user?.adminRole, permission)) {
+        return res.status(403).json({ message: "ليس لديك صلاحية لهذا الإجراء" });
+      }
+      next();
+    };
   }
 
   app.get(api.admin.messageTemplates.list.path, requireAdmin, async (_req, res) => {
@@ -220,12 +274,14 @@ export async function registerRoutes(
     res.json(list);
   });
 
-  app.patch(api.admin.messageTemplates.update.path, requireAdmin, async (req, res) => {
+  app.patch(api.admin.messageTemplates.update.path, requireAdmin, requirePermission("manage_templates"), async (req: any, res) => {
     try {
-      const key = String((req as any).params.key);
+      const key = String(req.params.key);
       const input = api.admin.messageTemplates.update.input.parse(req.body);
       const updated = await storage.updateMessageTemplate(key, input);
       if (!updated) return res.status(404).json({ message: "Not found" });
+      const admin = getAdminInfo(req);
+      await logActivity("admin", admin.id, admin.name, "update_template", "template", key, JSON.stringify(input));
       res.json(updated);
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -258,10 +314,12 @@ export async function registerRoutes(
     res.json(list);
   });
 
-  app.post(api.admin.drivers.create.path, requireAdmin, async (req, res) => {
+  app.post(api.admin.drivers.create.path, requireAdmin, requirePermission("manage_drivers"), async (req: any, res) => {
     try {
       const input = api.admin.drivers.create.input.parse(req.body);
       const driver = await storage.createDriver(input);
+      const admin = getAdminInfo(req);
+      await logActivity("admin", admin.id, admin.name, "create_driver", "driver", String(driver.id), driver.fullName);
       res.status(201).json(driver);
     } catch (err: any) {
       if (err instanceof z.ZodError) {
@@ -274,12 +332,14 @@ export async function registerRoutes(
     }
   });
 
-  app.patch(api.admin.drivers.update.path, requireAdmin, async (req, res) => {
+  app.patch(api.admin.drivers.update.path, requireAdmin, requirePermission("manage_drivers"), async (req: any, res) => {
     try {
-      const id = Number((req as any).params.id);
+      const id = Number(req.params.id);
       const input = api.admin.drivers.update.input.parse(req.body);
       const updated = await storage.updateDriver(id, input);
       if (!updated) return res.status(404).json({ message: "Not found" });
+      const admin = getAdminInfo(req);
+      await logActivity("admin", admin.id, admin.name, "update_driver", "driver", String(id), JSON.stringify(input));
       res.json(updated);
     } catch (err: any) {
       if (err instanceof z.ZodError) {
@@ -290,6 +350,47 @@ export async function registerRoutes(
       }
       throw err;
     }
+  });
+
+  // ADMIN USERS & ROLES
+  app.get(api.admin.users.list.path, requireAdmin, requirePermission("manage_roles"), async (_req, res) => {
+    const list = await storage.listAdminUsers();
+    res.json(list);
+  });
+
+  app.patch(api.admin.users.updateRole.path, requireAdmin, requirePermission("manage_roles"), async (req: any, res) => {
+    try {
+      const userId = String(req.params.id);
+      const input = api.admin.users.updateRole.input.parse(req.body);
+      const admin = getAdminInfo(req);
+      if (userId === admin.id) {
+        return res.status(400).json({ message: "لا يمكنك تغيير صلاحيتك الخاصة" });
+      }
+      const updated = await storage.updateUserRole(userId, input.role as AdminRole);
+      if (!updated) return res.status(404).json({ message: "المستخدم غير موجود" });
+      await logActivity("admin", admin.id, admin.name, "update_role", "user", userId, `Role → ${input.role}`);
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join(".") });
+      }
+      throw err;
+    }
+  });
+
+  // MY PERMISSIONS
+  app.get(api.admin.myPermissions.path, requireAdmin, async (req: any, res) => {
+    const role = req.user?.adminRole ?? "accountant";
+    const permissions = ROLE_PERMISSIONS[role] ?? ROLE_PERMISSIONS["accountant"];
+    res.json({ role, permissions });
+  });
+
+  // ADMIN ACTIVITY LOGS
+  app.get(api.admin.activityLogs.list.path, requireAdmin, requirePermission("view_activity"), async (req, res) => {
+    const input = api.admin.activityLogs.list.input?.parse(req.query);
+    const limit = input?.limit ?? 100;
+    const list = await storage.listActivityLogs(limit);
+    res.json(list);
   });
 
   return httpServer;

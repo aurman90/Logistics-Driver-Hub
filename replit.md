@@ -4,6 +4,8 @@
 Hemays is an Arabic-first logistics management system for drivers and administrators. It supports driver mobile login via real SMS OTP, trip management, WhatsApp/SMS automated notifications, and a smart notification engine.
 
 ## Recent Changes
+- 2026-02-13: Added multi-level admin roles (super_admin/supervisor/accountant) with role-based permissions.
+- 2026-02-13: Added activity log tracking all admin and driver operations.
 - 2026-02-13: Added admin driver management page (add/edit/deactivate drivers).
 - 2026-02-13: Added client-side admin auth guard (redirects to login if not authenticated).
 - 2026-02-13: Enabled automatic WhatsApp/SMS to customer when trip is created.
@@ -48,6 +50,8 @@ Hemays is an Arabic-first logistics management system for drivers and administra
 ### Admin
 - `/admin` — Admin dashboard (requires Replit Auth login)
 - `/admin/drivers` — Driver management (add/edit/deactivate)
+- `/admin/roles` — User role management (super_admin only)
+- `/admin/activity` — Activity audit log
 - `/admin/templates` — Manage WhatsApp message templates
 - `/admin/logs` — Message logs
 - `/admin/notifications` — Admin notification panel

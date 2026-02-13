@@ -7,7 +7,9 @@ import {
   trips,
   drivers,
   notifications,
+  activityLogs,
 } from "./schema";
+import { users } from "./models/auth";
 
 // ============================================
 // SHARED ERROR SCHEMAS
@@ -263,6 +265,58 @@ export const api = {
         },
       },
     },
+
+    users: {
+      list: {
+        method: "GET" as const,
+        path: "/api/admin/users" as const,
+        responses: {
+          200: z.array(z.custom<typeof users.$inferSelect>()),
+          401: errorSchemas.unauthorized,
+        },
+      },
+      updateRole: {
+        method: "PATCH" as const,
+        path: "/api/admin/users/:id/role" as const,
+        input: z.object({
+          role: z.enum(["super_admin", "supervisor", "accountant"]),
+        }),
+        responses: {
+          200: z.custom<typeof users.$inferSelect>(),
+          401: errorSchemas.unauthorized,
+          403: errorSchemas.unauthorized,
+          404: errorSchemas.notFound,
+        },
+      },
+    },
+
+    myPermissions: {
+      method: "GET" as const,
+      path: "/api/admin/my-permissions" as const,
+      responses: {
+        200: z.object({
+          role: z.string(),
+          permissions: z.array(z.string()),
+        }),
+        401: errorSchemas.unauthorized,
+      },
+    },
+
+    activityLogs: {
+      list: {
+        method: "GET" as const,
+        path: "/api/admin/activity-logs" as const,
+        input: z
+          .object({
+            limit: z.coerce.number().int().min(1).max(500).optional(),
+          })
+          .optional(),
+        responses: {
+          200: z.array(z.custom<typeof activityLogs.$inferSelect>()),
+          401: errorSchemas.unauthorized,
+        },
+      },
+    },
   },
 };
 
@@ -326,3 +380,8 @@ export type AdminNotificationsListResponse = z.infer<
 export type AdminDriversListResponse = z.infer<typeof api.admin.drivers.list.responses[200]>;
 export type AdminDriverCreateInput = z.infer<typeof api.admin.drivers.create.input>;
 export type AdminDriverUpdateInput = z.infer<typeof api.admin.drivers.update.input>;
+
+export type AdminUsersListResponse = z.infer<typeof api.admin.users.list.responses[200]>;
+export type AdminUserUpdateRoleInput = z.infer<typeof api.admin.users.updateRole.input>;
+
+export type AdminActivityLogsListResponse = z.infer<typeof api.admin.activityLogs.list.responses[200]>;

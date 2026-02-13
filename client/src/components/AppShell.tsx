@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import {
+  Activity,
   Bell,
   LayoutDashboard,
   LogOut,
@@ -9,12 +10,14 @@ import {
   PanelsTopLeft,
   Phone,
   Shield,
+  ShieldCheck,
   Sparkles,
   Users,
   Wallet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
+import { useMyPermissions } from "@/hooks/use-admin-roles";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
@@ -23,6 +26,7 @@ type NavItem = {
   label: string;
   icon: ReactNode;
   testId: string;
+  permission?: string;
 };
 
 export function AppShell({
@@ -40,6 +44,7 @@ export function AppShell({
 }) {
   const [location] = useLocation();
   const { user, isAuthenticated, isLoading, logout, isLoggingOut } = useAuth();
+  const { data: permsData } = useMyPermissions();
 
   useEffect(() => {
     if (dir) document.documentElement.setAttribute("dir", dir);
@@ -79,7 +84,9 @@ export function AppShell({
     );
   }
 
-  const adminNav: NavItem[] = useMemo(
+  const myPerms = permsData?.permissions ?? [];
+
+  const allAdminNav: NavItem[] = useMemo(
     () => [
       {
         href: "/admin",
@@ -92,27 +99,50 @@ export function AppShell({
         label: "قوالب الرسائل",
         icon: <NotebookPen className="h-5 w-5" />,
         testId: "nav-admin-templates",
+        permission: "manage_templates",
       },
       {
         href: "/admin/logs",
         label: "سجل واتساب",
         icon: <MessageSquareText className="h-5 w-5" />,
         testId: "nav-admin-logs",
+        permission: "view_logs",
       },
       {
         href: "/admin/notifications",
         label: "الإشعارات",
         icon: <Bell className="h-5 w-5" />,
         testId: "nav-admin-notifications",
+        permission: "view_notifications",
       },
       {
         href: "/admin/drivers",
         label: "السائقون",
         icon: <Users className="h-5 w-5" />,
         testId: "nav-admin-drivers",
+        permission: "manage_drivers",
+      },
+      {
+        href: "/admin/roles",
+        label: "الصلاحيات",
+        icon: <ShieldCheck className="h-5 w-5" />,
+        testId: "nav-admin-roles",
+        permission: "manage_roles",
+      },
+      {
+        href: "/admin/activity",
+        label: "سجل النشاطات",
+        icon: <Activity className="h-5 w-5" />,
+        testId: "nav-admin-activity",
+        permission: "view_activity",
       },
     ],
     [],
+  );
+
+  const adminNav = useMemo(
+    () => allAdminNav.filter((item) => !item.permission || myPerms.includes(item.permission)),
+    [allAdminNav, myPerms],
   );
 
   const driverNav: NavItem[] = useMemo(
@@ -189,6 +219,11 @@ export function AppShell({
                         </div>
                         <div className="truncate text-[12px] text-muted-foreground">
                           {user?.email ?? "—"}
+                          {(user as any)?.adminRole && (
+                            <span className="mr-1">
+                              ({(user as any).adminRole === "super_admin" ? "مدير عام" : (user as any).adminRole === "accountant" ? "محاسب" : "مشرف"})
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>

@@ -1,12 +1,15 @@
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import {
+  activityLogs,
   drivers,
   messageLogs,
   messageTemplates,
   notifications,
   trips,
+  type ActivityLog,
   type Driver,
   type EarningsSummaryResponse,
+  type InsertActivityLog,
   type InsertDriver,
   type InsertTrip,
   type MessageLog,
@@ -15,6 +18,8 @@ import {
   type Trip,
   type UpdateMessageTemplateRequest,
 } from "@shared/schema";
+import { users } from "@shared/models/auth";
+import type { User, AdminRole } from "@shared/models/auth";
 import { db } from "./db";
 
 export interface IStorage {
@@ -44,6 +49,14 @@ export interface IStorage {
   listAllDrivers(): Promise<Driver[]>;
   createDriver(input: InsertDriver): Promise<Driver>;
   updateDriver(id: number, updates: Partial<Pick<Driver, 'fullName' | 'phoneNumber' | 'isActive'>>): Promise<Driver | undefined>;
+
+  // Admin users & roles
+  listAdminUsers(): Promise<User[]>;
+  updateUserRole(userId: string, role: AdminRole): Promise<User | undefined>;
+
+  // Activity logs
+  addActivityLog(log: Omit<InsertActivityLog, "id" | "createdAt">): Promise<ActivityLog>;
+  listActivityLogs(limit: number): Promise<ActivityLog[]>;
 
   // Seed
   seedIfEmpty(): Promise<void>;
@@ -227,6 +240,32 @@ export class DatabaseStorage implements IStorage {
   async updateDriver(id: number, updates: Partial<Pick<Driver, 'fullName' | 'phoneNumber' | 'isActive'>>): Promise<Driver | undefined> {
     const [updated] = await db.update(drivers).set(updates).where(eq(drivers.id, id)).returning();
     return updated;
+  }
+
+  async listAdminUsers(): Promise<User[]> {
+    return db.select().from(users).orderBy(desc(users.createdAt));
+  }
+
+  async updateUserRole(userId: string, role: AdminRole): Promise<User | undefined> {
+    const [updated] = await db
+      .update(users)
+      .set({ adminRole: role, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning();
+    return updated;
+  }
+
+  async addActivityLog(log: Omit<InsertActivityLog, "id" | "createdAt">): Promise<ActivityLog> {
+    const [created] = await db.insert(activityLogs).values(log).returning();
+    return created;
+  }
+
+  async listActivityLogs(limit: number): Promise<ActivityLog[]> {
+    return db
+      .select()
+      .from(activityLogs)
+      .orderBy(desc(activityLogs.createdAt), desc(activityLogs.id))
+      .limit(limit);
   }
 
   async seedIfEmpty(): Promise<void> {

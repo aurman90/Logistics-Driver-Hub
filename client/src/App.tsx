@@ -13,6 +13,8 @@ import AdminTemplates from "@/pages/admin/AdminTemplates";
 import AdminLogs from "@/pages/admin/AdminLogs";
 import AdminNotifications from "@/pages/admin/AdminNotifications";
 import AdminDrivers from "@/pages/admin/AdminDrivers";
+import AdminRoles from "@/pages/admin/AdminRoles";
+import AdminActivityLog from "@/pages/admin/AdminActivityLog";
 
 import DriverLogin from "@/pages/driver/DriverLogin";
 import DriverDashboard from "@/pages/driver/DriverDashboard";
@@ -34,6 +36,8 @@ function Router() {
       <Route path="/admin/logs" component={AdminLogs} />
       <Route path="/admin/notifications" component={AdminNotifications} />
       <Route path="/admin/drivers" component={AdminDrivers} />
+      <Route path="/admin/roles" component={AdminRoles} />
+      <Route path="/admin/activity" component={AdminActivityLog} />
 
       {/* Driver (Mobile RTL) */}
       <Route path="/driver/login" component={DriverLogin} />

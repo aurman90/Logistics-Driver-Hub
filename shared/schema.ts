@@ -33,6 +33,7 @@ export const users = pgTable("users", {
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
+  adminRole: varchar("admin_role", { length: 32 }).default("supervisor"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -195,6 +196,34 @@ export const notifications = pgTable(
 );
 
 export type Notification = typeof notifications.$inferSelect;
+
+// ============================================
+// ACTIVITY LOGS — Audit trail for admin + driver actions
+// ============================================
+
+export type ActivityActorType = "admin" | "driver" | "system";
+
+export const activityLogs = pgTable(
+  "activity_logs",
+  {
+    id: serial("id").primaryKey(),
+    actorType: varchar("actor_type", { length: 16 }).notNull(),
+    actorId: varchar("actor_id", { length: 255 }),
+    actorName: varchar("actor_name", { length: 255 }),
+    action: varchar("action", { length: 64 }).notNull(),
+    resourceType: varchar("resource_type", { length: 64 }),
+    resourceId: varchar("resource_id", { length: 255 }),
+    details: text("details"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("activity_logs_created_at_idx").on(table.createdAt),
+    index("activity_logs_actor_idx").on(table.actorType, table.actorId),
+  ],
+);
+
+export type ActivityLog = typeof activityLogs.$inferSelect;
+export type InsertActivityLog = typeof activityLogs.$inferInsert;
 
 // ============================================
 // EXPLICIT API CONTRACT TYPES
