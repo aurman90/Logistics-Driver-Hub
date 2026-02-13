@@ -3,6 +3,7 @@ import twilio from "twilio";
 const accountSid = process.env.TWILIO_ACCOUNT_SID;
 const authToken = process.env.TWILIO_AUTH_TOKEN;
 const twilioPhone = process.env.TWILIO_PHONE_NUMBER;
+const verifySid = process.env.TWILIO_VERIFY_SERVICE_SID;
 
 if (!accountSid || !authToken || !twilioPhone) {
   console.warn(
@@ -56,6 +57,52 @@ export async function sendWhatsApp(
     console.error(`[Twilio] WhatsApp failed to ${to}:`, err?.message);
     return { success: false, error: err?.message ?? "Unknown error" };
   }
+}
+
+export async function sendVerifyOtp(
+  to: string,
+  channel: "whatsapp" | "sms" = "whatsapp",
+): Promise<{ success: boolean; status?: string; error?: string }> {
+  if (!client || !verifySid) {
+    console.warn("[Twilio Verify] Not configured, skipping OTP to", to);
+    return { success: false, error: "Twilio Verify not configured" };
+  }
+
+  try {
+    const verification = await client.verify.v2
+      .services(verifySid)
+      .verifications.create({ to, channel });
+    console.log(`[Twilio Verify] OTP sent to ${to} via ${channel}, status: ${verification.status}`);
+    return { success: true, status: verification.status };
+  } catch (err: any) {
+    console.error(`[Twilio Verify] OTP send failed to ${to} via ${channel}:`, err?.message);
+    return { success: false, error: err?.message ?? "Unknown error" };
+  }
+}
+
+export async function checkVerifyOtp(
+  to: string,
+  code: string,
+): Promise<{ success: boolean; status?: string; error?: string }> {
+  if (!client || !verifySid) {
+    console.warn("[Twilio Verify] Not configured, skipping check for", to);
+    return { success: false, error: "Twilio Verify not configured" };
+  }
+
+  try {
+    const check = await client.verify.v2
+      .services(verifySid)
+      .verificationChecks.create({ to, code });
+    console.log(`[Twilio Verify] Check for ${to}: ${check.status}`);
+    return { success: check.status === "approved", status: check.status };
+  } catch (err: any) {
+    console.error(`[Twilio Verify] Check failed for ${to}:`, err?.message);
+    return { success: false, error: err?.message ?? "Unknown error" };
+  }
+}
+
+export function isVerifyConfigured(): boolean {
+  return Boolean(client && verifySid);
 }
 
 export function isTwilioConfigured(): boolean {

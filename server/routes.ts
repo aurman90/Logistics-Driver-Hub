@@ -8,7 +8,7 @@ import { registerAuthRoutes, setupAuth } from "./replit_integrations/auth";
 
 import { sendTripSavedMessages } from "./services/whatsapp";
 import { notifyNewTrip } from "./services/notifications";
-import { sendSms, sendWhatsApp } from "./services/twilio";
+import { sendSms, sendWhatsApp, sendVerifyOtp, checkVerifyOtp, isVerifyConfigured } from "./services/twilio";
 
 function getDriverSession(req: any): { driverId?: number } {
   return (req.session ?? {}) as { driverId?: number };
@@ -25,31 +25,41 @@ export async function registerRoutes(
   await storage.seedIfEmpty();
 
   // --------------------------------------------
-  // DRIVER OTP (VIA WHATSAPP, FALLBACK TO SMS)
+  // DRIVER OTP (VIA TWILIO VERIFY API — WHATSAPP WITH SMS FALLBACK)
   // --------------------------------------------
   app.post(api.driver.requestOtp.path, async (req, res) => {
     try {
       api.driver.requestOtp.input.parse(req.body);
+      const phone = req.body.phoneNumber;
+
+      req.session.driverOtpPhoneNumber = phone;
+
+      if (isVerifyConfigured()) {
+        const result = await sendVerifyOtp(phone, "whatsapp");
+        if (result.success) {
+          return res.json({ ok: true });
+        }
+        console.warn("[OTP] Verify WhatsApp failed, trying SMS:", result.error);
+        const smsResult = await sendVerifyOtp(phone, "sms");
+        if (smsResult.success) {
+          return res.json({ ok: true });
+        }
+        console.error("[OTP] Verify failed on both channels:", smsResult.error);
+        return res.status(400).json({
+          message: "تعذر إرسال رمز التحقق. تأكد من صحة رقم الهاتف.",
+        });
+      }
 
       const code = String(Math.floor(100000 + Math.random() * 900000));
-
-      req.session.driverOtpPhoneNumber = req.body.phoneNumber;
       req.session.driverOtpCode = code;
-
       const otpMessage = `رمز التحقق الخاص بك في Hemays: ${code}`;
 
-      const waResult = await sendWhatsApp(req.body.phoneNumber, otpMessage);
-
-      if (waResult.success) {
-        return res.json({ ok: true });
-      }
+      const waResult = await sendWhatsApp(phone, otpMessage);
+      if (waResult.success) return res.json({ ok: true });
 
       console.warn("[OTP] WhatsApp failed, trying SMS fallback:", waResult.error);
-      const smsResult = await sendSms(req.body.phoneNumber, otpMessage);
-
-      if (smsResult.success) {
-        return res.json({ ok: true });
-      }
+      const smsResult = await sendSms(phone, otpMessage);
+      if (smsResult.success) return res.json({ ok: true });
 
       console.error("[OTP] Both WhatsApp and SMS failed:", smsResult.error);
       return res.status(400).json({
@@ -69,6 +79,17 @@ export async function registerRoutes(
   app.post(api.driver.verifyOtp.path, async (req, res) => {
     try {
       const input = api.driver.verifyOtp.input.parse(req.body);
+
+      if (isVerifyConfigured()) {
+        const result = await checkVerifyOtp(input.phoneNumber, input.code);
+        if (!result.success) {
+          return res.json({ ok: false });
+        }
+        const driver = await storage.getOrCreateDriverByPhone(input.phoneNumber);
+        req.session.driverId = driver.id;
+        return res.json({ ok: true });
+      }
+
       const expectedPhone = req.session.driverOtpPhoneNumber;
       const expectedCode = req.session.driverOtpCode;
 
