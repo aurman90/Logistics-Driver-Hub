@@ -7,6 +7,7 @@ import {
   trips,
   type Driver,
   type EarningsSummaryResponse,
+  type InsertDriver,
   type InsertTrip,
   type MessageLog,
   type MessageTemplate,
@@ -38,6 +39,11 @@ export interface IStorage {
   listNotificationsForAdmin(limit: number): Promise<Notification[]>;
   markNotificationRead(driverId: number, id: number): Promise<Notification | undefined>;
   getUnreadCount(driverId: number): Promise<number>;
+
+  // Admin driver management
+  listAllDrivers(): Promise<Driver[]>;
+  createDriver(input: InsertDriver): Promise<Driver>;
+  updateDriver(id: number, updates: Partial<Pick<Driver, 'fullName' | 'phoneNumber' | 'isActive'>>): Promise<Driver | undefined>;
 
   // Seed
   seedIfEmpty(): Promise<void>;
@@ -209,6 +215,20 @@ export class DatabaseStorage implements IStorage {
     return row?.count ?? 0;
   }
 
+  async listAllDrivers(): Promise<Driver[]> {
+    return db.select().from(drivers).orderBy(desc(drivers.createdAt));
+  }
+
+  async createDriver(input: InsertDriver): Promise<Driver> {
+    const [created] = await db.insert(drivers).values(input).returning();
+    return created;
+  }
+
+  async updateDriver(id: number, updates: Partial<Pick<Driver, 'fullName' | 'phoneNumber' | 'isActive'>>): Promise<Driver | undefined> {
+    const [updated] = await db.update(drivers).set(updates).where(eq(drivers.id, id)).returning();
+    return updated;
+  }
+
   async seedIfEmpty(): Promise<void> {
     const existingDrivers = await db.select({ id: drivers.id }).from(drivers).limit(1);
     if (existingDrivers.length === 0) {
@@ -265,7 +285,7 @@ export class DatabaseStorage implements IStorage {
           },
           {
             key: "customer_trip_saved",
-            enabled: false,
+            enabled: true,
             body: "تم شحن الطلب — رقم الفاتورة: {{invoiceNumber}}",
           },
         ])

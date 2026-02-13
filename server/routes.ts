@@ -252,5 +252,45 @@ export async function registerRoutes(
     res.json(list);
   });
 
+  // ADMIN DRIVERS
+  app.get(api.admin.drivers.list.path, requireAdmin, async (_req, res) => {
+    const list = await storage.listAllDrivers();
+    res.json(list);
+  });
+
+  app.post(api.admin.drivers.create.path, requireAdmin, async (req, res) => {
+    try {
+      const input = api.admin.drivers.create.input.parse(req.body);
+      const driver = await storage.createDriver(input);
+      res.status(201).json(driver);
+    } catch (err: any) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join(".") });
+      }
+      if (err?.code === "23505") {
+        return res.status(400).json({ message: "رقم الهاتف مسجل مسبقاً" });
+      }
+      throw err;
+    }
+  });
+
+  app.patch(api.admin.drivers.update.path, requireAdmin, async (req, res) => {
+    try {
+      const id = Number((req as any).params.id);
+      const input = api.admin.drivers.update.input.parse(req.body);
+      const updated = await storage.updateDriver(id, input);
+      if (!updated) return res.status(404).json({ message: "Not found" });
+      res.json(updated);
+    } catch (err: any) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join(".") });
+      }
+      if (err?.code === "23505") {
+        return res.status(400).json({ message: "رقم الهاتف مسجل مسبقاً" });
+      }
+      throw err;
+    }
+  });
+
   return httpServer;
 }

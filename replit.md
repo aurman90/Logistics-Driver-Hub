@@ -4,6 +4,9 @@
 Hemays is an Arabic-first logistics management system for drivers and administrators. It supports driver mobile login via real SMS OTP, trip management, WhatsApp/SMS automated notifications, and a smart notification engine.
 
 ## Recent Changes
+- 2026-02-13: Added admin driver management page (add/edit/deactivate drivers).
+- 2026-02-13: Added client-side admin auth guard (redirects to login if not authenticated).
+- 2026-02-13: Enabled automatic WhatsApp/SMS to customer when trip is created.
 - 2026-02-13: Converted OTP and WhatsApp messaging from simulation to real Twilio SMS/WhatsApp.
 - 2026-02-13: Initial build of Modules 7 (Driver Mobile), 8 (WhatsApp Messaging), and 9 (Notifications).
 
@@ -30,6 +33,7 @@ Hemays is an Arabic-first logistics management system for drivers and administra
 - `TWILIO_ACCOUNT_SID` — Twilio Account SID.
 - `TWILIO_AUTH_TOKEN` — Twilio Auth Token.
 - `TWILIO_PHONE_NUMBER` — Twilio sender phone number.
+- `TWILIO_WHATSAPP_NUMBER` — WhatsApp sender number (defaults to Sandbox +14155238886).
 - `ADMIN_PHONE_NUMBER` (optional) — Admin phone for receiving WhatsApp/SMS trip notifications.
 
 ## Routes
@@ -42,6 +46,8 @@ Hemays is an Arabic-first logistics management system for drivers and administra
 - `/driver/notifications` — Notifications
 
 ### Admin
+- `/admin` — Admin dashboard (requires Replit Auth login)
+- `/admin/drivers` — Driver management (add/edit/deactivate)
 - `/admin/templates` — Manage WhatsApp message templates
 - `/admin/logs` — Message logs
 - `/admin/notifications` — Admin notification panel

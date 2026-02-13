@@ -208,6 +208,46 @@ export const api = {
       },
     },
 
+    drivers: {
+      list: {
+        method: "GET" as const,
+        path: "/api/admin/drivers" as const,
+        responses: {
+          200: z.array(z.custom<typeof drivers.$inferSelect>()),
+          401: errorSchemas.unauthorized,
+        },
+      },
+      create: {
+        method: "POST" as const,
+        path: "/api/admin/drivers" as const,
+        input: z.object({
+          fullName: z.string().min(2),
+          phoneNumber: z.string().min(7).max(32).regex(/^[+0-9\s-]+$/),
+          isActive: z.boolean().default(true),
+        }),
+        responses: {
+          201: z.custom<typeof drivers.$inferSelect>(),
+          400: errorSchemas.validation,
+          401: errorSchemas.unauthorized,
+        },
+      },
+      update: {
+        method: "PATCH" as const,
+        path: "/api/admin/drivers/:id" as const,
+        input: z.object({
+          fullName: z.string().min(2).optional(),
+          phoneNumber: z.string().min(7).max(32).regex(/^[+0-9\s-]+$/).optional(),
+          isActive: z.boolean().optional(),
+        }),
+        responses: {
+          200: z.custom<typeof drivers.$inferSelect>(),
+          400: errorSchemas.validation,
+          401: errorSchemas.unauthorized,
+          404: errorSchemas.notFound,
+        },
+      },
+    },
+
     notifications: {
       list: {
         method: "GET" as const,
@@ -282,3 +322,7 @@ export type MessageLogsListResponse = z.infer<
 export type AdminNotificationsListResponse = z.infer<
   typeof api.admin.notifications.list.responses[200]
 >;
+
+export type AdminDriversListResponse = z.infer<typeof api.admin.drivers.list.responses[200]>;
+export type AdminDriverCreateInput = z.infer<typeof api.admin.drivers.create.input>;
+export type AdminDriverUpdateInput = z.infer<typeof api.admin.drivers.update.input>;

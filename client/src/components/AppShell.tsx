@@ -10,6 +10,7 @@ import {
   Phone,
   Shield,
   Sparkles,
+  Users,
   Wallet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -48,6 +49,36 @@ export function AppShell({
   const isDriver = variant === "driver";
   const isAdmin = variant === "admin";
 
+  if (isAdmin && !isLoading && !isAuthenticated) {
+    return (
+      <div className="min-h-dvh app-ambient tap-highlight-none flex items-center justify-center">
+        <div className="glass rounded-3xl p-8 text-center max-w-sm mx-4 space-y-4">
+          <div className="grid h-14 w-14 mx-auto place-items-center rounded-2xl bg-gradient-to-br from-primary/18 to-accent/12 ring-1 ring-border">
+            <Shield className="h-7 w-7 text-foreground/80" />
+          </div>
+          <h2 className="text-lg font-semibold">تسجيل الدخول مطلوب</h2>
+          <p className="text-sm text-muted-foreground">
+            يجب تسجيل الدخول للوصول إلى لوحة الإدارة
+          </p>
+          <Button
+            data-testid="btn-admin-login"
+            onClick={() => { window.location.href = "/api/login"; }}
+          >
+            تسجيل الدخول
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (isAdmin && isLoading) {
+    return (
+      <div className="min-h-dvh app-ambient tap-highlight-none flex items-center justify-center">
+        <div className="text-muted-foreground text-sm">جارٍ التحميل...</div>
+      </div>
+    );
+  }
+
   const adminNav: NavItem[] = useMemo(
     () => [
       {
@@ -73,6 +104,12 @@ export function AppShell({
         label: "الإشعارات",
         icon: <Bell className="h-5 w-5" />,
         testId: "nav-admin-notifications",
+      },
+      {
+        href: "/admin/drivers",
+        label: "السائقون",
+        icon: <Users className="h-5 w-5" />,
+        testId: "nav-admin-drivers",
       },
     ],
     [],
