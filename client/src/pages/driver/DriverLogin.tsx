@@ -35,7 +35,7 @@ export default function DriverLogin() {
   }, [session]);
 
   const canRequest = useMemo(() => phoneNumber.trim().length >= 7, [phoneNumber]);
-  const canVerify = useMemo(() => code.trim().length >= 4 && phoneNumber.trim().length >= 7, [code, phoneNumber]);
+  const canVerify = useMemo(() => code.trim().length >= 6 && phoneNumber.trim().length >= 7, [code, phoneNumber]);
 
   const onRequest = async () => {
     try {

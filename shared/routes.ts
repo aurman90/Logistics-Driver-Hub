@@ -66,7 +66,7 @@ export const api = {
     verifyOtp: {
       method: "POST" as const,
       path: "/api/driver/auth/otp/verify" as const,
-      input: z.object({ phoneNumber: phoneSchema, code: z.string().min(4).max(8) }),
+      input: z.object({ phoneNumber: phoneSchema, code: z.string().min(6).max(8) }),
       responses: {
         200: z.object({ ok: z.boolean() }),
         400: errorSchemas.validation,

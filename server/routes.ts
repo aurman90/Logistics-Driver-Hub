@@ -33,7 +33,7 @@ export async function registerRoutes(
       // Simulation only: do not send SMS. Client can use a fixed code.
       // Store the phone in session as "pending" verification.
       req.session.driverOtpPhoneNumber = req.body.phoneNumber;
-      req.session.driverOtpCode = "1234";
+      req.session.driverOtpCode = "123456";
 
       return res.json({ ok: true });
     } catch (err) {
