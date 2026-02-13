@@ -3,6 +3,7 @@ import twilio from "twilio";
 const accountSid = process.env.TWILIO_ACCOUNT_SID;
 const authToken = process.env.TWILIO_AUTH_TOKEN;
 const twilioPhone = process.env.TWILIO_PHONE_NUMBER;
+const whatsappPhone = process.env.TWILIO_WHATSAPP_NUMBER || "+14155238886";
 const verifySid = process.env.TWILIO_VERIFY_SERVICE_SID;
 
 if (!accountSid || !authToken || !twilioPhone) {
@@ -42,7 +43,7 @@ export async function sendWhatsApp(
     return { success: false, error: "Twilio not configured" };
   }
 
-  const whatsappFrom = `whatsapp:${twilioPhone}`;
+  const whatsappFrom = `whatsapp:${whatsappPhone}`;
   const whatsappTo = `whatsapp:${to}`;
 
   try {
