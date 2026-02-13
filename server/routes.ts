@@ -54,14 +54,14 @@ export async function registerRoutes(
       req.session.driverOtpCode = code;
       const otpMessage = `رمز التحقق الخاص بك في Hemays: ${code}`;
 
-      const waResult = await sendWhatsApp(phone, otpMessage);
-      if (waResult.success) return res.json({ ok: true });
-
-      console.warn("[OTP] WhatsApp failed, trying SMS fallback:", waResult.error);
       const smsResult = await sendSms(phone, otpMessage);
       if (smsResult.success) return res.json({ ok: true });
 
-      console.error("[OTP] Both WhatsApp and SMS failed:", smsResult.error);
+      console.warn("[OTP] SMS failed, trying WhatsApp fallback:", smsResult.error);
+      const waResult = await sendWhatsApp(phone, otpMessage);
+      if (waResult.success) return res.json({ ok: true });
+
+      console.error("[OTP] Both SMS and WhatsApp failed:", waResult.error);
       return res.status(400).json({
         message: "تعذر إرسال رمز التحقق. تأكد من صحة رقم الهاتف.",
       });
