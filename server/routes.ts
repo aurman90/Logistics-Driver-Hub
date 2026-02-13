@@ -8,7 +8,7 @@ import { registerAuthRoutes, setupAuth } from "./replit_integrations/auth";
 
 import { sendTripSavedMessages } from "./services/whatsapp";
 import { notifyNewTrip } from "./services/notifications";
-import { sendSms } from "./services/twilio";
+import { sendSms, sendWhatsApp } from "./services/twilio";
 
 function getDriverSession(req: any): { driverId?: number } {
   return (req.session ?? {}) as { driverId?: number };
@@ -25,7 +25,7 @@ export async function registerRoutes(
   await storage.seedIfEmpty();
 
   // --------------------------------------------
-  // DRIVER OTP (REAL SMS VIA TWILIO)
+  // DRIVER OTP (VIA WHATSAPP, FALLBACK TO SMS)
   // --------------------------------------------
   app.post(api.driver.requestOtp.path, async (req, res) => {
     try {
@@ -36,19 +36,25 @@ export async function registerRoutes(
       req.session.driverOtpPhoneNumber = req.body.phoneNumber;
       req.session.driverOtpCode = code;
 
-      const smsResult = await sendSms(
-        req.body.phoneNumber,
-        `رمز التحقق الخاص بك في Hemays: ${code}`,
-      );
+      const otpMessage = `رمز التحقق الخاص بك في Hemays: ${code}`;
 
-      if (!smsResult.success) {
-        console.error("[OTP] SMS sending failed:", smsResult.error);
-        return res.status(400).json({
-          message: "تعذر إرسال رمز التحقق عبر SMS. تأكد من صحة رقم الهاتف.",
-        });
+      const waResult = await sendWhatsApp(req.body.phoneNumber, otpMessage);
+
+      if (waResult.success) {
+        return res.json({ ok: true });
       }
 
-      return res.json({ ok: true });
+      console.warn("[OTP] WhatsApp failed, trying SMS fallback:", waResult.error);
+      const smsResult = await sendSms(req.body.phoneNumber, otpMessage);
+
+      if (smsResult.success) {
+        return res.json({ ok: true });
+      }
+
+      console.error("[OTP] Both WhatsApp and SMS failed:", smsResult.error);
+      return res.status(400).json({
+        message: "تعذر إرسال رمز التحقق. تأكد من صحة رقم الهاتف.",
+      });
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json({
