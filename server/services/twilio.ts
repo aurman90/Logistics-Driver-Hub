@@ -102,7 +102,7 @@ export async function checkVerifyOtp(
 }
 
 export function isVerifyConfigured(): boolean {
-  return Boolean(client && verifySid);
+  return Boolean(client && verifySid && verifySid.startsWith("VA"));
 }
 
 export function isTwilioConfigured(): boolean {
