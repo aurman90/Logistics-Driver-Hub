@@ -8,6 +8,7 @@ import { registerAuthRoutes, setupAuth } from "./replit_integrations/auth";
 
 import { sendTripSavedMessages } from "./services/whatsapp";
 import { notifyNewTrip } from "./services/notifications";
+import { sendSms } from "./services/twilio";
 
 function getDriverSession(req: any): { driverId?: number } {
   return (req.session ?? {}) as { driverId?: number };
@@ -24,16 +25,28 @@ export async function registerRoutes(
   await storage.seedIfEmpty();
 
   // --------------------------------------------
-  // DRIVER OTP (SIMULATION)
+  // DRIVER OTP (REAL SMS VIA TWILIO)
   // --------------------------------------------
   app.post(api.driver.requestOtp.path, async (req, res) => {
     try {
       api.driver.requestOtp.input.parse(req.body);
 
-      // Simulation only: do not send SMS. Client can use a fixed code.
-      // Store the phone in session as "pending" verification.
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+
       req.session.driverOtpPhoneNumber = req.body.phoneNumber;
-      req.session.driverOtpCode = "123456";
+      req.session.driverOtpCode = code;
+
+      const smsResult = await sendSms(
+        req.body.phoneNumber,
+        `رمز التحقق الخاص بك في Hemays: ${code}`,
+      );
+
+      if (!smsResult.success) {
+        console.error("[OTP] SMS sending failed:", smsResult.error);
+        return res.status(400).json({
+          message: "تعذر إرسال رمز التحقق عبر SMS. تأكد من صحة رقم الهاتف.",
+        });
+      }
 
       return res.json({ ok: true });
     } catch (err) {
@@ -116,6 +129,7 @@ export async function registerRoutes(
           trip: created,
           driver,
           notifyCustomer: Boolean(created.customerPhoneNumber),
+          adminPhoneNumber: process.env.ADMIN_PHONE_NUMBER,
         });
       }
 

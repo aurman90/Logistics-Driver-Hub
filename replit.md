@@ -1,0 +1,51 @@
+# Hemays Logistics System
+
+## Overview
+Hemays is an Arabic-first logistics management system for drivers and administrators. It supports driver mobile login via real SMS OTP, trip management, WhatsApp/SMS automated notifications, and a smart notification engine.
+
+## Recent Changes
+- 2026-02-13: Converted OTP and WhatsApp messaging from simulation to real Twilio SMS/WhatsApp.
+- 2026-02-13: Initial build of Modules 7 (Driver Mobile), 8 (WhatsApp Messaging), and 9 (Notifications).
+
+## Architecture
+- **Frontend**: React + Vite + shadcn/ui + Tailwind CSS. Arabic RTL layout for driver pages.
+- **Backend**: Express.js + Drizzle ORM + PostgreSQL (Neon).
+- **Auth**: Replit Auth (OIDC) for admin login. Twilio SMS OTP for driver login.
+- **Messaging**: Twilio SDK for real SMS and WhatsApp. Falls back from WhatsApp to SMS if WhatsApp fails.
+- **Notifications**: Internal notification engine stored in PostgreSQL.
+
+## Key Files
+- `shared/schema.ts` — All Drizzle table definitions and types.
+- `shared/routes.ts` — API contract with Zod schemas.
+- `server/routes.ts` — Express route handlers.
+- `server/storage.ts` — Database storage layer (DatabaseStorage).
+- `server/services/twilio.ts` — Twilio SMS/WhatsApp client.
+- `server/services/whatsapp.ts` — WhatsApp message orchestration (templates + logging).
+- `server/services/notifications.ts` — Smart notification engine.
+- `server/replit_integrations/auth/` — Replit Auth (OIDC) integration.
+
+## Environment Variables / Secrets
+- `DATABASE_URL` — PostgreSQL connection string (auto-provisioned).
+- `SESSION_SECRET` — Session encryption secret.
+- `TWILIO_ACCOUNT_SID` — Twilio Account SID.
+- `TWILIO_AUTH_TOKEN` — Twilio Auth Token.
+- `TWILIO_PHONE_NUMBER` — Twilio sender phone number.
+- `ADMIN_PHONE_NUMBER` (optional) — Admin phone for receiving WhatsApp/SMS trip notifications.
+
+## Routes
+### Driver Mobile
+- `/driver/login` — OTP login
+- `/driver` — Dashboard
+- `/driver/trips/new` — Record new trip
+- `/driver/trips` — Trip history
+- `/driver/earnings` — Earnings summary
+- `/driver/notifications` — Notifications
+
+### Admin
+- `/admin/templates` — Manage WhatsApp message templates
+- `/admin/logs` — Message logs
+- `/admin/notifications` — Admin notification panel
+
+## User Preferences
+- Arabic language (RTL) for driver-facing UI.
+- Mobile-first responsive design.

@@ -128,7 +128,7 @@ export const insertMessageTemplateSchema = createInsertSchema(
 export type InsertMessageTemplate = z.infer<typeof insertMessageTemplateSchema>;
 
 export type MessageRecipient = "driver" | "admin" | "customer";
-export type MessageChannel = "whatsapp";
+export type MessageChannel = "whatsapp" | "sms";
 export type MessageStatus = "queued" | "sent" | "failed";
 
 export const messageLogs = pgTable(

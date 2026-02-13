@@ -1,12 +1,6 @@
 import { storage } from "../storage";
 import type { Driver, Trip, TemplateVariables, MessageRecipient } from "@shared/schema";
-
-// ============================================
-// WhatsApp simulation module
-// - Simulation-ready architecture
-// - One place to later swap real provider (WhatsApp Cloud API)
-// - Logs every "send" attempt for audit
-// ============================================
+import { sendWhatsApp, sendSms, isTwilioConfigured } from "./twilio";
 
 function renderTemplate(body: string, vars: TemplateVariables): string {
   return body
@@ -24,6 +18,7 @@ export async function sendTripSavedMessages(input: {
   trip: Trip;
   driver: Driver;
   notifyCustomer: boolean;
+  adminPhoneNumber?: string;
 }): Promise<void> {
   const templates = await storage.listMessageTemplates();
 
@@ -34,7 +29,7 @@ export async function sendTripSavedMessages(input: {
 
   const recipients: Array<{ type: MessageRecipient; to?: string | null }> = [
     { type: "driver", to: input.driver.phoneNumber },
-    { type: "admin", to: null },
+    { type: "admin", to: input.adminPhoneNumber ?? null },
   ];
 
   if (input.notifyCustomer) {
@@ -60,7 +55,6 @@ export async function sendTripSavedMessages(input: {
     }
 
     if (!template.enabled) {
-      // Log disabled as a sent? We'll log as queued->failed with an explanation.
       await storage.addMessageLog({
         channel: "whatsapp",
         recipientType: recipient.type,
@@ -76,22 +70,60 @@ export async function sendTripSavedMessages(input: {
 
     const rendered = renderTemplate(template.body, vars);
 
-    // Simulation: immediately mark as sent.
-    await storage.addMessageLog({
-      channel: "whatsapp",
-      recipientType: recipient.type,
-      to: recipient.to ?? null,
-      templateKey,
-      renderedBody: rendered,
-      relatedTripId: input.trip.id,
-      status: "sent",
-      error: null,
-    });
-  }
-}
+    if (!recipient.to) {
+      await storage.addMessageLog({
+        channel: "whatsapp",
+        recipientType: recipient.type,
+        to: null,
+        templateKey,
+        renderedBody: rendered,
+        relatedTripId: input.trip.id,
+        status: "failed",
+        error: "No phone number for recipient",
+      });
+      continue;
+    }
 
-// Placeholder for future webhook integration
-export async function receiveWhatsAppWebhook(_payload: unknown): Promise<void> {
-  // Intentionally empty for now.
-  // Future: verify signature, parse delivery/read receipts, update message_logs statuses.
+    if (!isTwilioConfigured()) {
+      await storage.addMessageLog({
+        channel: "whatsapp",
+        recipientType: recipient.type,
+        to: recipient.to,
+        templateKey,
+        renderedBody: rendered,
+        relatedTripId: input.trip.id,
+        status: "failed",
+        error: "Twilio not configured",
+      });
+      continue;
+    }
+
+    const result = await sendWhatsApp(recipient.to, rendered);
+
+    if (!result.success) {
+      const smsResult = await sendSms(recipient.to, rendered);
+
+      await storage.addMessageLog({
+        channel: smsResult.success ? "sms" : "whatsapp",
+        recipientType: recipient.type,
+        to: recipient.to,
+        templateKey,
+        renderedBody: rendered,
+        relatedTripId: input.trip.id,
+        status: smsResult.success ? "sent" : "failed",
+        error: smsResult.success ? null : `WhatsApp: ${result.error} | SMS: ${smsResult.error}`,
+      });
+    } else {
+      await storage.addMessageLog({
+        channel: "whatsapp",
+        recipientType: recipient.type,
+        to: recipient.to,
+        templateKey,
+        renderedBody: rendered,
+        relatedTripId: input.trip.id,
+        status: "sent",
+        error: null,
+      });
+    }
+  }
 }
