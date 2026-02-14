@@ -8,32 +8,24 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useCreateDriverTrip, useDriverMe, useUnreadCount } from "@/hooks/use-driver";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT, type Lang } from "@/lib/i18n";
 
-const CITIES = [
-  "الرياض",
-  "جدة",
-  "مكة المكرمة",
-  "المدينة المنورة",
-  "الدمام",
-  "الخبر",
-  "الظهران",
-  "الطائف",
-  "تبوك",
-  "بريدة",
-  "حائل",
-  "أبها",
-  "خميس مشيط",
-  "جازان",
-  "نجران",
-  "الجبيل",
-  "ينبع",
-  "القصيم",
-  "الأحساء",
-  "عرعر",
-  "سكاكا",
-  "الباحة",
-];
+const CITIES: Record<Lang, string[]> = {
+  ar: [
+    "الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام",
+    "الخبر", "الظهران", "الطائف", "تبوك", "بريدة",
+    "حائل", "أبها", "خميس مشيط", "جازان", "نجران",
+    "الجبيل", "ينبع", "القصيم", "الأحساء", "عرعر",
+    "سكاكا", "الباحة",
+  ],
+  en: [
+    "Riyadh", "Jeddah", "Mecca", "Medina", "Dammam",
+    "Khobar", "Dhahran", "Taif", "Tabuk", "Buraydah",
+    "Hail", "Abha", "Khamis Mushait", "Jazan", "Najran",
+    "Jubail", "Yanbu", "Qassim", "Al Ahsa", "Arar",
+    "Sakaka", "Al Baha",
+  ],
+};
 
 export default function DriverTripNew() {
   const { dir } = useI18n();
@@ -50,8 +42,10 @@ function DriverTripNewInner() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const t = useT();
+  const { lang, dir } = useI18n();
   const { data: me } = useDriverMe();
   const { data: unread } = useUnreadCount();
+  const cities = CITIES[lang];
 
   const createTrip = useCreateDriverTrip();
 
@@ -114,25 +108,25 @@ function DriverTripNewInner() {
 
         <div className="grid grid-cols-2 gap-3">
           <FormField label={t("from")} testId="trip-origin-field">
-            <Select value={origin} onValueChange={setOrigin} dir="rtl">
+            <Select value={origin} onValueChange={setOrigin} dir={dir}>
               <SelectTrigger data-testid="trip-origin" className="h-12 rounded-xl text-base">
                 <SelectValue placeholder={t("selectOrigin")} />
               </SelectTrigger>
               <SelectContent>
-                {CITIES.map((city) => (
-                  <SelectItem key={city} value={city}>{city}</SelectItem>
+                {cities.map((city, i) => (
+                  <SelectItem key={i} value={CITIES.ar[i]}>{city}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </FormField>
           <FormField label={t("to")} testId="trip-destination-field">
-            <Select value={destination} onValueChange={setDestination} dir="rtl">
+            <Select value={destination} onValueChange={setDestination} dir={dir}>
               <SelectTrigger data-testid="trip-destination" className="h-12 rounded-xl text-base">
                 <SelectValue placeholder={t("selectDestination")} />
               </SelectTrigger>
               <SelectContent>
-                {CITIES.map((city) => (
-                  <SelectItem key={city} value={city}>{city}</SelectItem>
+                {cities.map((city, i) => (
+                  <SelectItem key={i} value={CITIES.ar[i]}>{city}</SelectItem>
                 ))}
               </SelectContent>
             </Select>

@@ -102,7 +102,7 @@ function DriverTripsInner() {
                     <div className="text-sm font-semibold ltr-numbers">
                       {trip.fareAmount ?? 0}
                     </div>
-                    <div className="text-xs text-muted-foreground">SAR</div>
+                    <div className="text-xs text-muted-foreground">{t("currency")}</div>
                   </div>
                 </div>
               </Card>

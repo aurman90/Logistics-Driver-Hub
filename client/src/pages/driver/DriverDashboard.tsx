@@ -65,7 +65,7 @@ function DriverDashboardInner() {
           </div>
           <div className="mt-2 text-2xl font-semibold ltr-numbers">
             {eLoading ? "..." : `${earnings?.totalEarnings ?? 0}`}
-            <span className="mx-1 text-sm font-normal text-muted-foreground">SAR</span>
+            <span className="mx-1 text-sm font-normal text-muted-foreground">{t("currency")}</span>
           </div>
         </Card>
       </div>
@@ -107,7 +107,7 @@ function DriverDashboardInner() {
                   </div>
                 </div>
                 <div className="shrink-0 text-sm font-semibold ltr-numbers">
-                  {tr.fareAmount ?? 0} <span className="text-xs text-muted-foreground">SAR</span>
+                  {tr.fareAmount ?? 0} <span className="text-xs text-muted-foreground">{t("currency")}</span>
                 </div>
               </Card>
             ))}

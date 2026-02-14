@@ -1,7 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { Bell, ChevronRight, ChevronLeft, Languages } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 
 export function DriverTopBar({
@@ -17,6 +17,7 @@ export function DriverTopBar({
 }) {
   const [location] = useLocation();
   const { lang, setLang, dir } = useI18n();
+  const t = useT();
 
   const BackIcon = dir === "rtl" ? ChevronRight : ChevronLeft;
 
@@ -46,7 +47,7 @@ export function DriverTopBar({
             size="icon"
             onClick={() => setLang(lang === "ar" ? "en" : "ar")}
             className="shrink-0"
-            aria-label={lang === "ar" ? "Switch to English" : "التبديل إلى العربية"}
+            aria-label={lang === "ar" ? t("switchToEnglish") : t("switchToArabic")}
           >
             <Languages className="h-5 w-5" />
           </Button>

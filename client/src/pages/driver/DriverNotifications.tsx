@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Bell, Check, RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
+import { ar, enUS } from "date-fns/locale";
 import { useI18n, useT } from "@/lib/i18n";
 
 export default function DriverNotifications() {
@@ -23,9 +24,12 @@ export default function DriverNotifications() {
 function DriverNotificationsInner() {
   const { toast } = useToast();
   const t = useT();
+  const { lang } = useI18n();
   const { data: unread } = useUnreadCount();
   const { data, isLoading, isError, refetch, isFetching } = useDriverNotifications({ limit: 200 });
   const markRead = useMarkNotificationRead();
+
+  const dateLocale = lang === "ar" ? ar : enUS;
 
   const onRead = async (id: number) => {
     try {
@@ -86,7 +90,7 @@ function DriverNotificationsInner() {
                   <div className="text-sm font-medium">{n.title}</div>
                   <div className="mt-1 text-xs text-muted-foreground leading-relaxed">{n.message}</div>
                   <div className="mt-1.5 text-xs text-muted-foreground ltr-numbers">
-                    {formatDistanceToNow(new Date(n.createdAt as any), { addSuffix: true })}
+                    {formatDistanceToNow(new Date(n.createdAt as any), { addSuffix: true, locale: dateLocale })}
                   </div>
                 </div>
                 {!n.isRead && (

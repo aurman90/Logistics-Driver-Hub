@@ -60,7 +60,7 @@ function DriverEarningsInner() {
           </div>
           <div className="mt-2 text-2xl font-semibold ltr-numbers">
             {isLoading ? "..." : data?.totalEarnings ?? 0}
-            <span className="mx-1 text-sm font-normal text-muted-foreground">SAR</span>
+            <span className="mx-1 text-sm font-normal text-muted-foreground">{t("currency")}</span>
           </div>
         </Card>
       </div>
