@@ -4,6 +4,7 @@
 Hemays is an Arabic-first logistics management system for drivers and administrators. It supports driver mobile login via real SMS OTP, trip management, WhatsApp/SMS automated notifications, and a smart notification engine.
 
 ## Recent Changes
+- 2026-02-14: Added Arabic/English language toggle for all driver-facing pages. Uses I18nProvider with localStorage persistence. Language toggle in DriverTopBar and login page.
 - 2026-02-14: Migrated driver auth from express-session/localStorage to database-backed sessions (driver_sessions table) with httpOnly cookies. No expiry — session persists until explicit logout.
 - 2026-02-14: Added driver logout endpoint (POST /api/driver/auth/logout) that deactivates session and clears cookie.
 - 2026-02-14: Added cookie-parser middleware for reading driver session cookies.
@@ -31,6 +32,7 @@ Hemays is an Arabic-first logistics management system for drivers and administra
 - `server/services/whatsapp.ts` — WhatsApp message orchestration (templates + logging).
 - `server/services/notifications.ts` — Smart notification engine.
 - `server/replit_integrations/auth/` — Replit Auth (OIDC) integration.
+- `client/src/lib/i18n.tsx` — I18n provider, translations (ar/en), useT/useI18n hooks.
 
 ## Environment Variables / Secrets
 - `DATABASE_URL` — PostgreSQL connection string (auto-provisioned).

@@ -1,0 +1,210 @@
+import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
+
+export type Lang = "ar" | "en";
+
+const translations = {
+  ar: {
+    login: "تسجيل الدخول",
+    loginSubtitle: "أدخل رقم هاتفك لتلقي رمز التحقق",
+    phoneNumber: "رقم الهاتف",
+    sendOtp: "إرسال رمز التحقق",
+    sending: "جارٍ الإرسال...",
+    enterOtp: "أدخل رمز التحقق",
+    confirmLogin: "تأكيد الدخول",
+    verifying: "جارٍ التحقق...",
+    changeNumber: "تغيير الرقم",
+    otpSent: "تم إرسال رمز التحقق",
+    otpSentDesc: "أدخل رمز OTP المرسل إلى هاتفك.",
+    sendFailed: "تعذر الإرسال",
+    wrongCode: "رمز غير صحيح",
+    wrongCodeDesc: "تحقق من الرمز وحاول مرة أخرى.",
+    loginSuccess: "تم تسجيل الدخول",
+    welcome: "مرحبًا بك!",
+    verifyFailed: "تعذر التحقق",
+    unknownError: "خطأ غير معروف",
+
+    hello: "مرحبًا،",
+    registerNewTrip: "تسجيل رحلة جديدة",
+    enterTripQuick: "أدخل بيانات الرحلة بسرعة",
+    trips: "الرحلات",
+    earnings: "الأرباح",
+    recentTrips: "آخر الرحلات",
+    viewAll: "عرض الكل",
+    noTripsYet: "لم يتم تسجيل رحلات بعد",
+
+    newTrip: "رحلة جديدة",
+    invoiceNumber: "رقم الفاتورة *",
+    from: "من",
+    to: "إلى",
+    customerPhone: "هاتف العميل",
+    fare: "الأجرة (SAR)",
+    saveTrip: "حفظ الرحلة",
+    saving: "جارٍ الحفظ...",
+    cancel: "إلغاء",
+    tripSaved: "تم حفظ الرحلة",
+    invoice: "فاتورة:",
+    saveFailed: "تعذر الحفظ",
+    driverDataUnavailable: "بيانات السائق غير متاحة",
+    tryRelogin: "حاول إعادة تسجيل الدخول.",
+
+    tripLog: "سجل الرحلات",
+    trip: "رحلة",
+    newTripBtn: "رحلة جديدة",
+    noTrips: "لا توجد رحلات بعد",
+    registerTrip: "تسجيل رحلة",
+    loadTripsFailed: "تعذر تحميل الرحلات",
+
+    totalTrips: "عدد الرحلات",
+    totalEarnings: "إجمالي الأرباح",
+    filterByDate: "تصفية بالتاريخ",
+    fromDate: "من (YYYY-MM-DD)",
+    toDate: "إلى (YYYY-MM-DD)",
+    refresh: "تحديث",
+    refreshing: "جارٍ التحديث...",
+    loadEarningsFailed: "تعذر تحميل ملخص الأرباح",
+
+    notifications: "الإشعارات",
+    unread: "غير مقروء",
+    noNotifications: "لا توجد إشعارات",
+    loadNotifsFailed: "تعذر تحميل الإشعارات",
+    actionFailed: "تعذر التنفيذ",
+
+    home: "الرئيسية",
+    logout: "خروج",
+    driver: "السائق",
+  },
+  en: {
+    login: "Login",
+    loginSubtitle: "Enter your phone number to receive a verification code",
+    phoneNumber: "Phone Number",
+    sendOtp: "Send OTP",
+    sending: "Sending...",
+    enterOtp: "Enter verification code",
+    confirmLogin: "Confirm Login",
+    verifying: "Verifying...",
+    changeNumber: "Change Number",
+    otpSent: "OTP Sent",
+    otpSentDesc: "Enter the OTP sent to your phone.",
+    sendFailed: "Failed to send",
+    wrongCode: "Wrong Code",
+    wrongCodeDesc: "Check the code and try again.",
+    loginSuccess: "Logged in",
+    welcome: "Welcome!",
+    verifyFailed: "Verification failed",
+    unknownError: "Unknown error",
+
+    hello: "Hello,",
+    registerNewTrip: "Register New Trip",
+    enterTripQuick: "Enter trip details quickly",
+    trips: "Trips",
+    earnings: "Earnings",
+    recentTrips: "Recent Trips",
+    viewAll: "View All",
+    noTripsYet: "No trips recorded yet",
+
+    newTrip: "New Trip",
+    invoiceNumber: "Invoice Number *",
+    from: "From",
+    to: "To",
+    customerPhone: "Customer Phone",
+    fare: "Fare (SAR)",
+    saveTrip: "Save Trip",
+    saving: "Saving...",
+    cancel: "Cancel",
+    tripSaved: "Trip Saved",
+    invoice: "Invoice:",
+    saveFailed: "Save failed",
+    driverDataUnavailable: "Driver data unavailable",
+    tryRelogin: "Please try logging in again.",
+
+    tripLog: "Trip Log",
+    trip: "trip",
+    newTripBtn: "New Trip",
+    noTrips: "No trips yet",
+    registerTrip: "Register Trip",
+    loadTripsFailed: "Failed to load trips",
+
+    totalTrips: "Total Trips",
+    totalEarnings: "Total Earnings",
+    filterByDate: "Filter by Date",
+    fromDate: "From (YYYY-MM-DD)",
+    toDate: "To (YYYY-MM-DD)",
+    refresh: "Refresh",
+    refreshing: "Refreshing...",
+    loadEarningsFailed: "Failed to load earnings",
+
+    notifications: "Notifications",
+    unread: "unread",
+    noNotifications: "No notifications",
+    loadNotifsFailed: "Failed to load notifications",
+    actionFailed: "Action failed",
+
+    home: "Home",
+    logout: "Logout",
+    driver: "Driver",
+  },
+} as const;
+
+export type TranslationKey = keyof typeof translations.ar;
+
+type I18nCtx = {
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  t: (key: TranslationKey) => string;
+  dir: "rtl" | "ltr";
+};
+
+const I18nContext = createContext<I18nCtx>({
+  lang: "ar",
+  setLang: () => {},
+  t: (key) => key,
+  dir: "rtl",
+});
+
+const STORAGE_KEY = "hemays_lang";
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>(() => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored === "en" || stored === "ar") return stored;
+    } catch {}
+    return "ar";
+  });
+
+  const setLang = useCallback((l: Lang) => {
+    setLangState(l);
+    try {
+      localStorage.setItem(STORAGE_KEY, l);
+    } catch {}
+  }, []);
+
+  const t = useCallback(
+    (key: TranslationKey): string => {
+      return translations[lang][key] ?? key;
+    },
+    [lang],
+  );
+
+  const dir = lang === "ar" ? "rtl" : "ltr";
+
+  useEffect(() => {
+    document.documentElement.setAttribute("dir", dir);
+    document.documentElement.setAttribute("lang", lang);
+  }, [dir, lang]);
+
+  return (
+    <I18nContext.Provider value={{ lang, setLang, t, dir }}>
+      {children}
+    </I18nContext.Provider>
+  );
+}
+
+export function useI18n() {
+  return useContext(I18nContext);
+}
+
+export function useT() {
+  const { t } = useContext(I18nContext);
+  return t;
+}

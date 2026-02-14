@@ -7,10 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Bell, Check, RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
+import { useI18n, useT } from "@/lib/i18n";
 
 export default function DriverNotifications() {
+  const { dir } = useI18n();
   return (
-    <AppShell variant="driver" dir="rtl">
+    <AppShell variant="driver" dir={dir}>
       <DriverGate>
         <DriverNotificationsInner />
       </DriverGate>
@@ -20,6 +22,7 @@ export default function DriverNotifications() {
 
 function DriverNotificationsInner() {
   const { toast } = useToast();
+  const t = useT();
   const { data: unread } = useUnreadCount();
   const { data, isLoading, isError, refetch, isFetching } = useDriverNotifications({ limit: 200 });
   const markRead = useMarkNotificationRead();
@@ -28,21 +31,21 @@ function DriverNotificationsInner() {
     try {
       await markRead.mutateAsync(id);
     } catch (e: any) {
-      toast({ title: "تعذر التنفيذ", description: e?.message ?? "خطأ غير معروف", variant: "destructive" });
+      toast({ title: t("actionFailed"), description: e?.message ?? t("unknownError"), variant: "destructive" });
     }
   };
 
   return (
     <div className="space-y-4 animate-hemays-in">
       <DriverTopBar
-        title="الإشعارات"
+        title={t("notifications")}
         unreadCount={unread?.count ?? 0}
         backHref="/driver"
       />
 
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm text-muted-foreground">
-          {unread?.count ?? 0} غير مقروء
+          {unread?.count ?? 0} {t("unread")}
         </span>
         <Button
           data-testid="driver-notifs-refresh"
@@ -63,12 +66,12 @@ function DriverNotificationsInner() {
         </div>
       ) : isError ? (
         <Card className="rounded-xl p-4 text-sm text-destructive" data-testid="driver-notifs-error">
-          تعذر تحميل الإشعارات
+          {t("loadNotifsFailed")}
         </Card>
       ) : (data ?? []).length === 0 ? (
         <Card className="rounded-xl p-8 text-center" data-testid="driver-notifs-empty">
           <Bell className="mx-auto h-8 w-8 text-muted-foreground/50" />
-          <p className="mt-3 text-sm text-muted-foreground">لا توجد إشعارات</p>
+          <p className="mt-3 text-sm text-muted-foreground">{t("noNotifications")}</p>
         </Card>
       ) : (
         <div className="space-y-2" data-testid="driver-notifs-list">

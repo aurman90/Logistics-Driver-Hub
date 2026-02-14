@@ -6,11 +6,14 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp
 import { Button } from "@/components/ui/button";
 import { useRequestOtp, useVerifyOtp, useDriverSession } from "@/hooks/use-driver-auth";
 import { useToast } from "@/hooks/use-toast";
-import { Phone, ShieldCheck } from "lucide-react";
+import { Phone, ShieldCheck, Languages } from "lucide-react";
+import { useI18n, useT } from "@/lib/i18n";
 
 export default function DriverLogin() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
+  const t = useT();
+  const { lang, setLang, dir } = useI18n();
 
   const { data: me, isLoading: sessionLoading } = useDriverSession();
 
@@ -20,11 +23,6 @@ export default function DriverLogin() {
 
   const requestOtp = useRequestOtp();
   const verifyOtp = useVerifyOtp();
-
-  useEffect(() => {
-    document.documentElement.setAttribute("dir", "rtl");
-    return () => document.documentElement.removeAttribute("dir");
-  }, []);
 
   useEffect(() => {
     if (!sessionLoading && me) {
@@ -39,12 +37,12 @@ export default function DriverLogin() {
     try {
       await requestOtp.mutateAsync({ phoneNumber });
       toast({
-        title: "تم إرسال رمز التحقق",
-        description: "أدخل رمز OTP المرسل إلى هاتفك.",
+        title: t("otpSent"),
+        description: t("otpSentDesc"),
       });
       setStep("otp");
     } catch (e: any) {
-      toast({ title: "تعذر الإرسال", description: e?.message ?? "خطأ غير معروف", variant: "destructive" });
+      toast({ title: t("sendFailed"), description: e?.message ?? t("unknownError"), variant: "destructive" });
     }
   };
 
@@ -52,33 +50,46 @@ export default function DriverLogin() {
     try {
       const res = await verifyOtp.mutateAsync({ phoneNumber, code });
       if (!res.ok) {
-        toast({ title: "رمز غير صحيح", description: "تحقق من الرمز وحاول مرة أخرى.", variant: "destructive" });
+        toast({ title: t("wrongCode"), description: t("wrongCodeDesc"), variant: "destructive" });
         return;
       }
-      toast({ title: "تم تسجيل الدخول", description: "مرحبًا بك!" });
+      toast({ title: t("loginSuccess"), description: t("welcome") });
       navigate("/driver");
     } catch (e: any) {
-      toast({ title: "تعذر التحقق", description: e?.message ?? "خطأ غير معروف", variant: "destructive" });
+      toast({ title: t("verifyFailed"), description: e?.message ?? t("unknownError"), variant: "destructive" });
     }
   };
 
   return (
-    <AppShell variant="driver" dir="rtl">
+    <AppShell variant="driver" dir={dir}>
       <div className="flex min-h-[80dvh] items-center justify-center px-4">
         <div className="w-full max-w-sm animate-hemays-in">
+          <div className="mb-2 flex justify-end">
+            <Button
+              data-testid="login-lang-toggle"
+              variant="ghost"
+              size="sm"
+              onClick={() => setLang(lang === "ar" ? "en" : "ar")}
+              className="gap-1.5 text-sm text-muted-foreground"
+            >
+              <Languages className="h-4 w-4" />
+              <span>{lang === "ar" ? "EN" : "عربي"}</span>
+            </Button>
+          </div>
+
           <div className="mb-8 text-center">
             <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-primary/10 ring-1 ring-primary/20">
               <Phone className="h-7 w-7 text-primary" />
             </div>
-            <h1 className="text-2xl font-semibold">تسجيل الدخول</h1>
+            <h1 className="text-2xl font-semibold" data-testid="login-title">{t("login")}</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              أدخل رقم هاتفك لتلقي رمز التحقق
+              {t("loginSubtitle")}
             </p>
           </div>
 
           <div className="space-y-4">
             <div>
-              <label className="mb-2 block text-sm font-medium" data-testid="label-phone">رقم الهاتف</label>
+              <label className="mb-2 block text-sm font-medium" data-testid="label-phone">{t("phoneNumber")}</label>
               <Input
                 data-testid="driver-phone-input"
                 className="h-12 rounded-xl text-base ltr-numbers"
@@ -93,7 +104,7 @@ export default function DriverLogin() {
               <div className="space-y-3 rounded-xl bg-muted/50 p-4" data-testid="driver-otp-box">
                 <div className="flex items-center gap-2 text-sm font-medium">
                   <ShieldCheck className="h-4 w-4 text-primary" />
-                  <span>أدخل رمز التحقق</span>
+                  <span>{t("enterOtp")}</span>
                 </div>
                 <div className="flex justify-center">
                   <InputOTP
@@ -119,7 +130,7 @@ export default function DriverLogin() {
                 disabled={!canRequest || requestOtp.isPending}
                 onClick={onRequest}
               >
-                {requestOtp.isPending ? "جارٍ الإرسال..." : "إرسال رمز التحقق"}
+                {requestOtp.isPending ? t("sending") : t("sendOtp")}
               </Button>
             ) : (
               <div className="space-y-2">
@@ -129,7 +140,7 @@ export default function DriverLogin() {
                   disabled={!canVerify || verifyOtp.isPending}
                   onClick={onVerify}
                 >
-                  {verifyOtp.isPending ? "جارٍ التحقق..." : "تأكيد الدخول"}
+                  {verifyOtp.isPending ? t("verifying") : t("confirmLogin")}
                 </Button>
                 <Button
                   data-testid="driver-change-phone"
@@ -140,7 +151,7 @@ export default function DriverLogin() {
                     setCode("");
                   }}
                 >
-                  تغيير الرقم
+                  {t("changeNumber")}
                 </Button>
               </div>
             )}

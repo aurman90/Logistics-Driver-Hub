@@ -7,10 +7,12 @@ import { Button } from "@/components/ui/button";
 import { MapPinned, Plus, RefreshCw } from "lucide-react";
 import { Link } from "wouter";
 import { format } from "date-fns";
+import { useI18n, useT } from "@/lib/i18n";
 
 export default function DriverTrips() {
+  const { dir } = useI18n();
   return (
-    <AppShell variant="driver" dir="rtl">
+    <AppShell variant="driver" dir={dir}>
       <DriverGate>
         <DriverTripsInner />
       </DriverGate>
@@ -19,20 +21,21 @@ export default function DriverTrips() {
 }
 
 function DriverTripsInner() {
+  const t = useT();
   const { data: unread } = useUnreadCount();
   const { data, isLoading, isError, refetch, isFetching } = useDriverTrips({ limit: 200 });
 
   return (
     <div className="space-y-4 animate-hemays-in">
       <DriverTopBar
-        title="سجل الرحلات"
+        title={t("tripLog")}
         unreadCount={unread?.count ?? 0}
         backHref="/driver"
       />
 
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm text-muted-foreground">
-          {isLoading ? "..." : `${(data ?? []).length} رحلة`}
+          {isLoading ? "..." : `${(data ?? []).length} ${t("trip")}`}
         </span>
         <div className="flex items-center gap-2">
           <Button
@@ -47,7 +50,7 @@ function DriverTripsInner() {
           <Link href="/driver/trips/new">
             <Button data-testid="driver-trips-new" size="sm">
               <Plus className="h-4 w-4" />
-              <span>رحلة جديدة</span>
+              <span>{t("newTripBtn")}</span>
             </Button>
           </Link>
         </div>
@@ -61,15 +64,15 @@ function DriverTripsInner() {
         </div>
       ) : isError ? (
         <Card className="rounded-xl p-4 text-sm text-destructive" data-testid="driver-trips-error">
-          تعذر تحميل الرحلات
+          {t("loadTripsFailed")}
         </Card>
       ) : (data ?? []).length === 0 ? (
         <Card className="rounded-xl p-8 text-center" data-testid="driver-trips-empty">
           <MapPinned className="mx-auto h-8 w-8 text-muted-foreground/50" />
-          <p className="mt-3 text-sm text-muted-foreground">لا توجد رحلات بعد</p>
+          <p className="mt-3 text-sm text-muted-foreground">{t("noTrips")}</p>
           <Link href="/driver/trips/new">
             <Button data-testid="driver-trips-empty-action" className="mt-4" size="sm">
-              تسجيل رحلة
+              {t("registerTrip")}
             </Button>
           </Link>
         </Card>
@@ -87,7 +90,7 @@ function DriverTripsInner() {
                   <div className="min-w-0">
                     <div className="text-sm font-medium ltr-numbers">{trip.invoiceNumber}</div>
                     <div className="mt-0.5 text-xs text-muted-foreground">
-                      {trip.origin || "—"} ← {trip.destination || "—"}
+                      {trip.origin || "—"} &larr; {trip.destination || "—"}
                     </div>
                     {created && (
                       <div className="mt-0.5 text-xs text-muted-foreground ltr-numbers">

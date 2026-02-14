@@ -7,10 +7,12 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { MapPinned, Wallet } from "lucide-react";
+import { useI18n, useT } from "@/lib/i18n";
 
 export default function DriverEarnings() {
+  const { dir } = useI18n();
   return (
-    <AppShell variant="driver" dir="rtl">
+    <AppShell variant="driver" dir={dir}>
       <DriverGate>
         <DriverEarningsInner />
       </DriverGate>
@@ -19,6 +21,7 @@ export default function DriverEarnings() {
 }
 
 function DriverEarningsInner() {
+  const t = useT();
   const { data: unread } = useUnreadCount();
   const [fromDate, setFromDate] = useState<string>("");
   const [toDate, setToDate] = useState<string>("");
@@ -35,7 +38,7 @@ function DriverEarningsInner() {
   return (
     <div className="space-y-4 animate-hemays-in">
       <DriverTopBar
-        title="الأرباح"
+        title={t("earnings")}
         unreadCount={unread?.count ?? 0}
         backHref="/driver"
       />
@@ -44,7 +47,7 @@ function DriverEarningsInner() {
         <Card className="rounded-xl p-4" data-testid="earnings-total-trips">
           <div className="flex items-center gap-2 text-muted-foreground">
             <MapPinned className="h-4 w-4" />
-            <span className="text-xs">عدد الرحلات</span>
+            <span className="text-xs">{t("totalTrips")}</span>
           </div>
           <div className="mt-2 text-2xl font-semibold ltr-numbers">
             {isLoading ? "..." : data?.totalTrips ?? 0}
@@ -53,24 +56,24 @@ function DriverEarningsInner() {
         <Card className="rounded-xl p-4" data-testid="earnings-total">
           <div className="flex items-center gap-2 text-muted-foreground">
             <Wallet className="h-4 w-4" />
-            <span className="text-xs">إجمالي الأرباح</span>
+            <span className="text-xs">{t("totalEarnings")}</span>
           </div>
           <div className="mt-2 text-2xl font-semibold ltr-numbers">
             {isLoading ? "..." : data?.totalEarnings ?? 0}
-            <span className="mr-1 text-sm font-normal text-muted-foreground">SAR</span>
+            <span className="mx-1 text-sm font-normal text-muted-foreground">SAR</span>
           </div>
         </Card>
       </div>
 
       <Card className="rounded-xl p-4">
-        <h3 className="mb-3 text-sm font-medium">تصفية بالتاريخ</h3>
+        <h3 className="mb-3 text-sm font-medium">{t("filterByDate")}</h3>
         <div className="grid grid-cols-2 gap-2">
           <Input
             data-testid="earnings-from"
             className="h-10 rounded-lg text-sm ltr-numbers"
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
-            placeholder="من (YYYY-MM-DD)"
+            placeholder={t("fromDate")}
             type="date"
           />
           <Input
@@ -78,7 +81,7 @@ function DriverEarningsInner() {
             className="h-10 rounded-lg text-sm ltr-numbers"
             value={toDate}
             onChange={(e) => setToDate(e.target.value)}
-            placeholder="إلى (YYYY-MM-DD)"
+            placeholder={t("toDate")}
             type="date"
           />
         </div>
@@ -88,13 +91,13 @@ function DriverEarningsInner() {
           onClick={() => refetch()}
           disabled={isFetching}
         >
-          {isFetching ? "جارٍ التحديث..." : "تحديث"}
+          {isFetching ? t("refreshing") : t("refresh")}
         </Button>
       </Card>
 
       {isError && (
         <Card className="rounded-xl p-4 text-sm text-destructive" data-testid="earnings-error">
-          تعذر تحميل ملخص الأرباح
+          {t("loadEarningsFailed")}
         </Card>
       )}
     </div>

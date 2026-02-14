@@ -1,6 +1,8 @@
 import { Link, useLocation } from "wouter";
-import { Bell, ChevronRight } from "lucide-react";
+import { Bell, ChevronRight, ChevronLeft, Languages } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
+import { Button } from "@/components/ui/button";
 
 export function DriverTopBar({
   title,
@@ -14,9 +16,12 @@ export function DriverTopBar({
   backHref?: string;
 }) {
   const [location] = useLocation();
+  const { lang, setLang, dir } = useI18n();
+
+  const BackIcon = dir === "rtl" ? ChevronRight : ChevronLeft;
 
   return (
-    <div className="animate-hemays-in" dir="rtl">
+    <div className="animate-hemays-in" dir={dir}>
       <div className="flex items-center justify-between gap-3 px-1 py-3">
         <div className="flex items-center gap-3">
           {backHref && location !== backHref && (
@@ -25,7 +30,7 @@ export function DriverTopBar({
               data-testid="driver-back"
               className="focus-ring grid h-10 w-10 place-items-center rounded-xl bg-card ring-1 ring-border"
             >
-              <ChevronRight className="h-5 w-5" />
+              <BackIcon className="h-5 w-5" />
             </Link>
           )}
           <div>
@@ -34,23 +39,36 @@ export function DriverTopBar({
           </div>
         </div>
 
-        <Link
-          href="/driver/notifications"
-          data-testid="driver-topbar-notifications"
-          className={cn(
-            "focus-ring relative grid h-10 w-10 place-items-center rounded-xl bg-card ring-1 ring-border",
-          )}
-        >
-          <Bell className="h-5 w-5" />
-          {!!unreadCount && unreadCount > 0 && (
-            <span
-              className="absolute -top-1.5 -left-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground"
-              data-testid="driver-unread-badge"
-            >
-              {unreadCount > 99 ? "99+" : unreadCount}
-            </span>
-          )}
-        </Link>
+        <div className="flex items-center gap-2">
+          <Button
+            data-testid="driver-lang-toggle"
+            variant="ghost"
+            size="icon"
+            onClick={() => setLang(lang === "ar" ? "en" : "ar")}
+            className="shrink-0"
+            aria-label={lang === "ar" ? "Switch to English" : "التبديل إلى العربية"}
+          >
+            <Languages className="h-5 w-5" />
+          </Button>
+
+          <Link
+            href="/driver/notifications"
+            data-testid="driver-topbar-notifications"
+            className={cn(
+              "focus-ring relative grid h-10 w-10 place-items-center rounded-xl bg-card ring-1 ring-border",
+            )}
+          >
+            <Bell className="h-5 w-5" />
+            {!!unreadCount && unreadCount > 0 && (
+              <span
+                className="absolute -top-1.5 -left-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground"
+                data-testid="driver-unread-badge"
+              >
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </span>
+            )}
+          </Link>
+        </div>
       </div>
     </div>
   );

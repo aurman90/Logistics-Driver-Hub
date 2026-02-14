@@ -5,10 +5,12 @@ import { useDriverMe, useDriverTrips, useEarningsSummary, useUnreadCount } from 
 import { MapPinned, Plus, Wallet } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Link } from "wouter";
+import { useI18n, useT } from "@/lib/i18n";
 
 export default function DriverDashboard() {
+  const { dir } = useI18n();
   return (
-    <AppShell variant="driver" dir="rtl">
+    <AppShell variant="driver" dir={dir}>
       <DriverGate>
         <DriverDashboardInner />
       </DriverGate>
@@ -17,17 +19,18 @@ export default function DriverDashboard() {
 }
 
 function DriverDashboardInner() {
+  const t = useT();
   const { data: me } = useDriverMe();
   const { data: unread } = useUnreadCount();
   const { data: earnings, isLoading: eLoading } = useEarningsSummary();
   const { data: trips, isLoading: tLoading } = useDriverTrips({ limit: 5 });
 
-  const driverName = me?.fullName ?? "السائق";
+  const driverName = me?.fullName ?? t("driver");
 
   return (
     <div className="space-y-4 animate-hemays-in">
       <DriverTopBar
-        title={`مرحبًا، ${driverName}`}
+        title={`${t("hello")} ${driverName}`}
         unreadCount={unread?.count ?? 0}
       />
 
@@ -40,8 +43,8 @@ function DriverDashboardInner() {
           <Plus className="h-6 w-6" />
         </div>
         <div>
-          <div className="text-lg font-semibold">تسجيل رحلة جديدة</div>
-          <div className="text-sm opacity-80">أدخل بيانات الرحلة بسرعة</div>
+          <div className="text-lg font-semibold">{t("registerNewTrip")}</div>
+          <div className="text-sm opacity-80">{t("enterTripQuick")}</div>
         </div>
       </Link>
 
@@ -49,7 +52,7 @@ function DriverDashboardInner() {
         <Card className="rounded-xl p-4" data-testid="driver-metric-trips">
           <div className="flex items-center gap-2 text-muted-foreground">
             <MapPinned className="h-4 w-4" />
-            <span className="text-xs">الرحلات</span>
+            <span className="text-xs">{t("trips")}</span>
           </div>
           <div className="mt-2 text-2xl font-semibold ltr-numbers">
             {eLoading ? "..." : earnings?.totalTrips ?? 0}
@@ -58,24 +61,24 @@ function DriverDashboardInner() {
         <Card className="rounded-xl p-4" data-testid="driver-metric-earnings">
           <div className="flex items-center gap-2 text-muted-foreground">
             <Wallet className="h-4 w-4" />
-            <span className="text-xs">الأرباح</span>
+            <span className="text-xs">{t("earnings")}</span>
           </div>
           <div className="mt-2 text-2xl font-semibold ltr-numbers">
             {eLoading ? "..." : `${earnings?.totalEarnings ?? 0}`}
-            <span className="mr-1 text-sm font-normal text-muted-foreground">SAR</span>
+            <span className="mx-1 text-sm font-normal text-muted-foreground">SAR</span>
           </div>
         </Card>
       </div>
 
       <div>
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold">آخر الرحلات</h2>
+          <h2 className="text-base font-semibold">{t("recentTrips")}</h2>
           <Link
             href="/driver/trips"
             data-testid="driver-go-trips"
             className="text-sm text-primary font-medium"
           >
-            عرض الكل
+            {t("viewAll")}
           </Link>
         </div>
 
@@ -87,24 +90,24 @@ function DriverDashboardInner() {
           </div>
         ) : (trips ?? []).length === 0 ? (
           <Card className="rounded-xl p-4 text-center text-sm text-muted-foreground" data-testid="driver-recent-trips-empty">
-            لم يتم تسجيل رحلات بعد
+            {t("noTripsYet")}
           </Card>
         ) : (
           <div className="space-y-2">
-            {(trips ?? []).map((t) => (
+            {(trips ?? []).map((tr) => (
               <Card
-                key={t.id}
+                key={tr.id}
                 className="flex items-center justify-between gap-3 rounded-xl p-3"
-                data-testid={`driver-trip-mini-${t.id}`}
+                data-testid={`driver-trip-mini-${tr.id}`}
               >
                 <div className="min-w-0">
-                  <div className="text-sm font-medium ltr-numbers">{t.invoiceNumber}</div>
+                  <div className="text-sm font-medium ltr-numbers">{tr.invoiceNumber}</div>
                   <div className="text-xs text-muted-foreground">
-                    {t.origin || "—"} ← {t.destination || "—"}
+                    {tr.origin || "—"} &larr; {tr.destination || "—"}
                   </div>
                 </div>
                 <div className="shrink-0 text-sm font-semibold ltr-numbers">
-                  {t.fareAmount ?? 0} <span className="text-xs text-muted-foreground">SAR</span>
+                  {tr.fareAmount ?? 0} <span className="text-xs text-muted-foreground">SAR</span>
                 </div>
               </Card>
             ))}

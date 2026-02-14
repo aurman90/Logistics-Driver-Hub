@@ -7,10 +7,12 @@ import { Button } from "@/components/ui/button";
 import { useCreateDriverTrip, useDriverMe, useUnreadCount } from "@/hooks/use-driver";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
+import { useI18n, useT } from "@/lib/i18n";
 
 export default function DriverTripNew() {
+  const { dir } = useI18n();
   return (
-    <AppShell variant="driver" dir="rtl">
+    <AppShell variant="driver" dir={dir}>
       <DriverGate>
         <DriverTripNewInner />
       </DriverGate>
@@ -21,6 +23,7 @@ export default function DriverTripNew() {
 function DriverTripNewInner() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
+  const t = useT();
   const { data: me } = useDriverMe();
   const { data: unread } = useUnreadCount();
 
@@ -38,7 +41,7 @@ function DriverTripNewInner() {
     try {
       const driverId = me?.id;
       if (!driverId) {
-        toast({ title: "بيانات السائق غير متاحة", description: "حاول إعادة تسجيل الدخول.", variant: "destructive" });
+        toast({ title: t("driverDataUnavailable"), description: t("tryRelogin"), variant: "destructive" });
         navigate("/driver/login");
         return;
       }
@@ -55,26 +58,26 @@ function DriverTripNewInner() {
       });
 
       toast({
-        title: "تم حفظ الرحلة",
-        description: `فاتورة: ${created.invoiceNumber}`,
+        title: t("tripSaved"),
+        description: `${t("invoice")} ${created.invoiceNumber}`,
       });
 
       navigate("/driver/trips");
     } catch (e: any) {
-      toast({ title: "تعذر الحفظ", description: e?.message ?? "خطأ غير معروف", variant: "destructive" });
+      toast({ title: t("saveFailed"), description: e?.message ?? t("unknownError"), variant: "destructive" });
     }
   };
 
   return (
     <div className="space-y-4 animate-hemays-in">
       <DriverTopBar
-        title="رحلة جديدة"
+        title={t("newTrip")}
         unreadCount={unread?.count ?? 0}
         backHref="/driver"
       />
 
       <div className="space-y-4">
-        <FormField label="رقم الفاتورة *" testId="trip-invoice">
+        <FormField label={t("invoiceNumber")} testId="trip-invoice">
           <Input
             data-testid="trip-invoice"
             className="h-12 rounded-xl text-base ltr-numbers"
@@ -85,27 +88,27 @@ function DriverTripNewInner() {
         </FormField>
 
         <div className="grid grid-cols-2 gap-3">
-          <FormField label="من" testId="trip-origin-field">
+          <FormField label={t("from")} testId="trip-origin-field">
             <Input
               data-testid="trip-origin"
               className="h-12 rounded-xl text-base"
               value={origin}
               onChange={(e) => setOrigin(e.target.value)}
-              placeholder="الرياض"
+              placeholder={t("from")}
             />
           </FormField>
-          <FormField label="إلى" testId="trip-destination-field">
+          <FormField label={t("to")} testId="trip-destination-field">
             <Input
               data-testid="trip-destination"
               className="h-12 rounded-xl text-base"
               value={destination}
               onChange={(e) => setDestination(e.target.value)}
-              placeholder="جدة"
+              placeholder={t("to")}
             />
           </FormField>
         </div>
 
-        <FormField label="هاتف العميل" testId="trip-customer-field">
+        <FormField label={t("customerPhone")} testId="trip-customer-field">
           <Input
             data-testid="trip-customer-phone"
             className="h-12 rounded-xl text-base ltr-numbers"
@@ -116,7 +119,7 @@ function DriverTripNewInner() {
           />
         </FormField>
 
-        <FormField label="الأجرة (SAR)" testId="trip-fare-field">
+        <FormField label={t("fare")} testId="trip-fare-field">
           <Input
             data-testid="trip-fare"
             className="h-12 rounded-xl text-base ltr-numbers"
@@ -134,7 +137,7 @@ function DriverTripNewInner() {
             disabled={!canSave || createTrip.isPending}
             onClick={onSave}
           >
-            {createTrip.isPending ? "جارٍ الحفظ..." : "حفظ الرحلة"}
+            {createTrip.isPending ? t("saving") : t("saveTrip")}
           </Button>
           <Button
             data-testid="trip-cancel"
@@ -142,7 +145,7 @@ function DriverTripNewInner() {
             className="h-10 w-full rounded-xl text-sm"
             onClick={() => navigate("/driver")}
           >
-            إلغاء
+            {t("cancel")}
           </Button>
         </div>
       </div>

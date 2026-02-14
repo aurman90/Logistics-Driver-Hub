@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useMyPermissions } from "@/hooks/use-admin-roles";
 import { useDriverLogout } from "@/hooks/use-driver-auth";
+import { useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
@@ -266,12 +267,13 @@ function DriverBottomNav() {
   const [location] = useLocation();
   const [, navigate] = useLocation();
   const driverLogout = useDriverLogout();
+  const t = useT();
 
   const items = [
-    { href: "/driver", label: "الرئيسية", icon: Home, testId: "bottomnav-home" },
-    { href: "/driver/trips/new", label: "رحلة جديدة", icon: Plus, testId: "bottomnav-new-trip" },
-    { href: "/driver/trips", label: "الرحلات", icon: LayoutDashboard, testId: "bottomnav-trips" },
-    { href: "/driver/earnings", label: "الأرباح", icon: Wallet, testId: "bottomnav-earnings" },
+    { href: "/driver", label: t("home"), icon: Home, testId: "bottomnav-home" },
+    { href: "/driver/trips/new", label: t("newTrip"), icon: Plus, testId: "bottomnav-new-trip" },
+    { href: "/driver/trips", label: t("trips"), icon: LayoutDashboard, testId: "bottomnav-trips" },
+    { href: "/driver/earnings", label: t("earnings"), icon: Wallet, testId: "bottomnav-earnings" },
   ];
 
   const handleLogout = async () => {
@@ -310,7 +312,7 @@ function DriverBottomNav() {
             className="focus-ring flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors"
           >
             <LogOut className="h-5 w-5" />
-            <span>خروج</span>
+            <span>{t("logout")}</span>
           </button>
         </div>
       </div>
