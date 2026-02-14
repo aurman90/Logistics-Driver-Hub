@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import type { Server } from "http";
 import { z } from "zod";
+import { randomUUID } from "crypto";
 
 import { api } from "@shared/routes";
 import type { AdminRole } from "@shared/models/auth";
@@ -11,8 +12,10 @@ import { sendTripSavedMessages } from "./services/whatsapp";
 import { notifyNewTrip } from "./services/notifications";
 import { sendSms, sendWhatsApp, sendVerifyOtp, checkVerifyOtp, isVerifyConfigured } from "./services/twilio";
 
-function getDriverSession(req: any): { driverId?: number } {
-  return (req.session ?? {}) as { driverId?: number };
+const DRIVER_SESSION_COOKIE = "driver_session_token";
+
+function getDriverIdFromReq(req: any): number | undefined {
+  return req.driverSessionDriverId as number | undefined;
 }
 
 const ROLE_PERMISSIONS: Record<string, string[]> = {
@@ -117,25 +120,32 @@ export async function registerRoutes(
     try {
       const input = api.driver.verifyOtp.input.parse(req.body);
 
+      let verified = false;
+
       if (isVerifyConfigured()) {
         const result = await checkVerifyOtp(input.phoneNumber, input.code);
-        if (!result.success) {
-          return res.json({ ok: false });
-        }
-        const driver = await storage.getOrCreateDriverByPhone(input.phoneNumber);
-        req.session.driverId = driver.id;
-        return res.json({ ok: true });
+        verified = result.success;
+      } else {
+        const expectedPhone = req.session.driverOtpPhoneNumber;
+        const expectedCode = req.session.driverOtpCode;
+        verified = expectedPhone === input.phoneNumber && expectedCode === input.code;
       }
 
-      const expectedPhone = req.session.driverOtpPhoneNumber;
-      const expectedCode = req.session.driverOtpCode;
-
-      if (expectedPhone !== input.phoneNumber || expectedCode !== input.code) {
+      if (!verified) {
         return res.json({ ok: false });
       }
 
       const driver = await storage.getOrCreateDriverByPhone(input.phoneNumber);
-      req.session.driverId = driver.id;
+      const sessionToken = randomUUID();
+      await storage.createDriverSession(driver.id, sessionToken);
+
+      res.cookie(DRIVER_SESSION_COOKIE, sessionToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+      });
+
       return res.json({ ok: true });
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -148,12 +158,28 @@ export async function registerRoutes(
     }
   });
 
-  // Driver auth guard
-  function requireDriver(req: any, res: any, next: any) {
-    const sess = getDriverSession(req);
-    if (!sess.driverId) {
+  // Driver logout
+  app.post(api.driver.logout.path, async (req: any, res) => {
+    const token = req.cookies?.[DRIVER_SESSION_COOKIE];
+    if (token) {
+      await storage.deactivateDriverSession(token);
+    }
+    res.clearCookie(DRIVER_SESSION_COOKIE, { path: "/" });
+    return res.json({ ok: true });
+  });
+
+  // Driver auth guard — validates session_token cookie against DB
+  async function requireDriver(req: any, res: any, next: any) {
+    const token = req.cookies?.[DRIVER_SESSION_COOKIE];
+    if (!token) {
       return res.status(401).json({ message: "Unauthorized" });
     }
+    const session = await storage.getDriverSessionByToken(token);
+    if (!session || !session.isActive) {
+      res.clearCookie(DRIVER_SESSION_COOKIE, { path: "/" });
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+    req.driverSessionDriverId = session.driverId;
     next();
   }
 
@@ -161,7 +187,7 @@ export async function registerRoutes(
   // DRIVER ME
   // --------------------------------------------
   app.get(api.driver.me.path, requireDriver, async (req: any, res) => {
-    const driverId = getDriverSession(req).driverId!;
+    const driverId = getDriverIdFromReq(req)!;
     const driver = await storage.getDriverById(driverId);
     res.json(driver ?? null);
   });
@@ -170,7 +196,7 @@ export async function registerRoutes(
   // DRIVER TRIPS
   // --------------------------------------------
   app.get(api.driver.trips.listMine.path, requireDriver, async (req: any, res) => {
-    const driverId = getDriverSession(req).driverId!;
+    const driverId = getDriverIdFromReq(req)!;
     const input = api.driver.trips.listMine.input?.parse(req.query);
     const limit = input?.limit ?? 50;
     const cursor = input?.cursor;
@@ -181,7 +207,7 @@ export async function registerRoutes(
 
   app.post(api.driver.trips.create.path, requireDriver, async (req: any, res) => {
     try {
-      const driverId = getDriverSession(req).driverId!;
+      const driverId = getDriverIdFromReq(req)!;
       const input = api.driver.trips.create.input.parse(req.body);
 
       const created = await storage.createTripForDriver(driverId, input);
@@ -211,7 +237,7 @@ export async function registerRoutes(
   });
 
   app.get(api.driver.trips.earningsSummary.path, requireDriver, async (req: any, res) => {
-    const driverId = getDriverSession(req).driverId!;
+    const driverId = getDriverIdFromReq(req)!;
     const input = api.driver.trips.earningsSummary.input?.parse(req.query);
     const summary = await storage.getEarningsSummary(driverId, input?.fromDate, input?.toDate);
     res.json(summary);
@@ -221,7 +247,7 @@ export async function registerRoutes(
   // DRIVER NOTIFICATIONS
   // --------------------------------------------
   app.get(api.driver.notifications.listMine.path, requireDriver, async (req: any, res) => {
-    const driverId = getDriverSession(req).driverId!;
+    const driverId = getDriverIdFromReq(req)!;
     const input = api.driver.notifications.listMine.input?.parse(req.query);
     const limit = input?.limit ?? 50;
     const list = await storage.listNotificationsForDriver(driverId, limit);
@@ -229,13 +255,13 @@ export async function registerRoutes(
   });
 
   app.get(api.driver.notifications.unreadCount.path, requireDriver, async (req: any, res) => {
-    const driverId = getDriverSession(req).driverId!;
+    const driverId = getDriverIdFromReq(req)!;
     const count = await storage.getUnreadCount(driverId);
     res.json({ count });
   });
 
   app.post(api.driver.notifications.markRead.path, requireDriver, async (req: any, res) => {
-    const driverId = getDriverSession(req).driverId!;
+    const driverId = getDriverIdFromReq(req)!;
     const id = Number(req.params.id);
     const updated = await storage.markNotificationRead(driverId, id);
     if (!updated) return res.status(404).json({ message: "Not found" });

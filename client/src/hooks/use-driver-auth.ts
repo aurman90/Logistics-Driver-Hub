@@ -1,13 +1,6 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@shared/routes";
 import { z } from "zod";
-
-const DRIVER_SESSION_KEY = "hemays_driver_session";
-
-export type DriverSession = {
-  phoneNumber: string;
-  verifiedAt: number;
-};
 
 function parseWithLogging<T>(schema: z.ZodSchema<T>, data: unknown, label: string): T {
   const result = schema.safeParse(data);
@@ -18,24 +11,18 @@ function parseWithLogging<T>(schema: z.ZodSchema<T>, data: unknown, label: strin
   return result.data;
 }
 
-export function getDriverSession(): DriverSession | null {
-  try {
-    const raw = localStorage.getItem(DRIVER_SESSION_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as DriverSession;
-    if (!parsed?.phoneNumber || !parsed?.verifiedAt) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-export function setDriverSession(session: DriverSession) {
-  localStorage.setItem(DRIVER_SESSION_KEY, JSON.stringify(session));
-}
-
-export function clearDriverSession() {
-  localStorage.removeItem(DRIVER_SESSION_KEY);
+export function useDriverSession() {
+  return useQuery({
+    queryKey: [api.driver.me.path],
+    queryFn: async () => {
+      const res = await fetch(api.driver.me.path, { credentials: "include" });
+      if (res.status === 401) return null;
+      if (!res.ok) throw new Error("Failed to fetch driver profile");
+      return parseWithLogging(api.driver.me.responses[200], await res.json(), "driver.me.200");
+    },
+    staleTime: 1000 * 30,
+    retry: false,
+  });
 }
 
 export function useRequestOtp() {
@@ -80,8 +67,24 @@ export function useVerifyOtp() {
       }
       return parseWithLogging(api.driver.verifyOtp.responses[200], await res.json(), "driver.verifyOtp.200");
     },
-    onSuccess: (_data, variables) => {
-      setDriverSession({ phoneNumber: variables.phoneNumber, verifiedAt: Date.now() });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.driver.me.path] });
+    },
+  });
+}
+
+export function useDriverLogout() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const res = await fetch(api.driver.logout.path, {
+        method: api.driver.logout.method,
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Failed to logout");
+      return res.json();
+    },
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.driver.me.path] });
     },
   });

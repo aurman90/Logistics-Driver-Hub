@@ -1,7 +1,6 @@
 import { ReactNode, useEffect } from "react";
 import { useLocation } from "wouter";
-import { useDriverMe } from "@/hooks/use-driver";
-import { getDriverSession } from "@/hooks/use-driver-auth";
+import { useDriverSession } from "@/hooks/use-driver-auth";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -11,19 +10,16 @@ export function DriverGate({ children }: { children: ReactNode }) {
   const [, navigate] = useLocation();
   const { toast } = useToast();
 
-  const session = getDriverSession();
-  const { data: me, isLoading, isError, error } = useDriverMe();
+  const { data: me, isLoading, isError, error } = useDriverSession();
 
   useEffect(() => {
-    // If no local driver session, always go to driver login
-    if (!session) {
+    if (!isLoading && (me === null || me === undefined) && !isError) {
       navigate("/driver/login");
-      return;
     }
-  }, [session, navigate]);
+  }, [isLoading, me, isError, navigate]);
 
   useEffect(() => {
-    if (!isLoading && (isError || me === null)) {
+    if (!isLoading && isError) {
       if (error) console.error(error);
       toast({
         title: "يلزم تسجيل الدخول",
@@ -32,9 +28,7 @@ export function DriverGate({ children }: { children: ReactNode }) {
       });
       navigate("/driver/login");
     }
-  }, [isLoading, isError, me, toast, navigate, error]);
-
-  if (!session) return null;
+  }, [isLoading, isError, toast, navigate, error]);
 
   if (isLoading) {
     return (
@@ -48,7 +42,7 @@ export function DriverGate({ children }: { children: ReactNode }) {
     );
   }
 
-  if (me === null || isError) {
+  if (me === null || me === undefined || isError) {
     return (
       <div className="animate-hemays-in" dir="rtl">
         <Card className="glass rounded-2xl p-6">

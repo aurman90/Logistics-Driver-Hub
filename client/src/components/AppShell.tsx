@@ -18,6 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useMyPermissions } from "@/hooks/use-admin-roles";
+import { useDriverLogout } from "@/hooks/use-driver-auth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
@@ -300,6 +301,8 @@ export function AppShell({
 
 function DriverBottomNav() {
   const [location] = useLocation();
+  const [, navigate] = useLocation();
+  const driverLogout = useDriverLogout();
 
   const items: Array<{
     href: string;
@@ -311,8 +314,12 @@ function DriverBottomNav() {
     { href: "/driver/trips/new", label: "رحلة", icon: <Sparkles className="h-5 w-5" />, testId: "bottomnav-new-trip" },
     { href: "/driver/trips", label: "السجل", icon: <MessageSquareText className="h-5 w-5" />, testId: "bottomnav-trips" },
     { href: "/driver/notifications", label: "تنبيهات", icon: <Bell className="h-5 w-5" />, testId: "bottomnav-notifications" },
-    { href: "/driver/login", label: "دخول", icon: <Phone className="h-5 w-5" />, testId: "bottomnav-login" },
   ];
+
+  const handleLogout = async () => {
+    await driverLogout.mutateAsync();
+    navigate("/driver/login");
+  };
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-50">
@@ -340,6 +347,20 @@ function DriverBottomNav() {
                 </Link>
               );
             })}
+            <button
+              data-testid="bottomnav-logout"
+              onClick={handleLogout}
+              disabled={driverLogout.isPending}
+              className={cn(
+                "focus-ring flex flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-semibold transition-all duration-200",
+                "text-foreground/80 hover:bg-secondary/70",
+              )}
+            >
+              <span className="grid h-9 w-9 place-items-center rounded-2xl bg-background/60 ring-1 ring-border">
+                <LogOut className="h-5 w-5" />
+              </span>
+              <span className="leading-none">خروج</span>
+            </button>
           </div>
         </div>
       </div>

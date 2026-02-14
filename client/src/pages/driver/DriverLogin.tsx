@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Button } from "@/components/ui/button";
-import { useRequestOtp, useVerifyOtp, getDriverSession, clearDriverSession } from "@/hooks/use-driver-auth";
+import { useRequestOtp, useVerifyOtp, useDriverSession } from "@/hooks/use-driver-auth";
 import { useToast } from "@/hooks/use-toast";
 import { Phone, ShieldCheck, Sparkles } from "lucide-react";
 
@@ -13,10 +13,10 @@ export default function DriverLogin() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
 
-  const session = getDriverSession();
+  const { data: me, isLoading: sessionLoading } = useDriverSession();
 
   const [step, setStep] = useState<"phone" | "otp">("phone");
-  const [phoneNumber, setPhoneNumber] = useState(session?.phoneNumber ?? "");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [code, setCode] = useState("");
 
   const requestOtp = useRequestOtp();
@@ -28,11 +28,10 @@ export default function DriverLogin() {
   }, []);
 
   useEffect(() => {
-    if (session) {
-      // allow user to continue to dashboard quickly
-      // but keep UI here as explicit action
+    if (!sessionLoading && me) {
+      navigate("/driver");
     }
-  }, [session]);
+  }, [sessionLoading, me, navigate]);
 
   const canRequest = useMemo(() => phoneNumber.trim().length >= 7, [phoneNumber]);
   const canVerify = useMemo(() => code.trim().length >= 6 && phoneNumber.trim().length >= 7, [code, phoneNumber]);
@@ -41,8 +40,8 @@ export default function DriverLogin() {
     try {
       await requestOtp.mutateAsync({ phoneNumber });
       toast({
-        title: "تم إرسال رمز (محاكاة)",
-        description: "أدخل رمز OTP للتأكيد. (في وضع المحاكاة قد يكون ثابتًا أو معروضًا في السيرفر)",
+        title: "تم إرسال رمز التحقق",
+        description: "أدخل رمز OTP المرسل إلى هاتفك.",
       });
       setStep("otp");
     } catch (e: any) {
@@ -74,7 +73,7 @@ export default function DriverLogin() {
           </div>
           <h1 className="mt-3 text-2xl">تسجيل دخول سريع</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            أدخل رقم هاتفك ثم رمز OTP. لا توجد رسائل SMS في وضع المحاكاة.
+            أدخل رقم هاتفك ثم رمز OTP للدخول.
           </p>
         </div>
 
@@ -121,9 +120,6 @@ export default function DriverLogin() {
                     </InputOTPGroup>
                   </InputOTP>
                 </div>
-                <div className="mt-3 text-center text-xs text-muted-foreground">
-                  (محاكاة) — الرمز قد يكون ثابتًا حسب إعدادات السيرفر.
-                </div>
               </div>
             )}
 
@@ -148,37 +144,17 @@ export default function DriverLogin() {
                 </Button>
               )}
 
-              <Button
-                data-testid="driver-change-phone"
-                variant="secondary"
-                className="h-12 rounded-2xl"
-                onClick={() => {
-                  setStep("phone");
-                  setCode("");
-                }}
-              >
-                تغيير الرقم
-              </Button>
-
-              <Button
-                data-testid="driver-clear-session"
-                variant="ghost"
-                className="h-12 rounded-2xl"
-                onClick={() => {
-                  clearDriverSession();
-                  toast({ title: "تم مسح الجلسة", description: "يمكنك تسجيل الدخول من جديد." });
-                }}
-              >
-                مسح الجلسة المحلية
-              </Button>
-
-              {session && (
+              {step === "otp" && (
                 <Button
-                  data-testid="driver-continue"
+                  data-testid="driver-change-phone"
+                  variant="secondary"
                   className="h-12 rounded-2xl"
-                  onClick={() => navigate("/driver")}
+                  onClick={() => {
+                    setStep("phone");
+                    setCode("");
+                  }}
                 >
-                  متابعة إلى لوحة السائق
+                  تغيير الرقم
                 </Button>
               )}
             </div>

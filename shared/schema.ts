@@ -198,6 +198,30 @@ export const notifications = pgTable(
 export type Notification = typeof notifications.$inferSelect;
 
 // ============================================
+// DRIVER SESSIONS — Database-backed session for drivers
+// ============================================
+
+export const driverSessions = pgTable(
+  "driver_sessions",
+  {
+    id: serial("id").primaryKey(),
+    driverId: integer("driver_id")
+      .notNull()
+      .references(() => drivers.id, { onDelete: "cascade" }),
+    sessionToken: varchar("session_token", { length: 255 }).notNull(),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("driver_sessions_token_unique").on(table.sessionToken),
+    index("driver_sessions_driver_idx").on(table.driverId),
+  ],
+);
+
+export type DriverSession = typeof driverSessions.$inferSelect;
+export type InsertDriverSession = typeof driverSessions.$inferInsert;
+
+// ============================================
 // ACTIVITY LOGS — Audit trail for admin + driver actions
 // ============================================
 

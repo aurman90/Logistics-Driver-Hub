@@ -75,6 +75,14 @@ export const api = {
       },
     },
 
+    logout: {
+      method: "POST" as const,
+      path: "/api/driver/auth/logout" as const,
+      responses: {
+        200: z.object({ ok: z.literal(true) }),
+      },
+    },
+
     me: {
       method: "GET" as const,
       path: "/api/driver/me" as const,

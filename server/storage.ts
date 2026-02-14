@@ -2,12 +2,14 @@ import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import {
   activityLogs,
   drivers,
+  driverSessions,
   messageLogs,
   messageTemplates,
   notifications,
   trips,
   type ActivityLog,
   type Driver,
+  type DriverSession,
   type EarningsSummaryResponse,
   type InsertActivityLog,
   type InsertDriver,
@@ -53,6 +55,11 @@ export interface IStorage {
   // Admin users & roles
   listAdminUsers(): Promise<User[]>;
   updateUserRole(userId: string, role: AdminRole): Promise<User | undefined>;
+
+  // Driver sessions
+  createDriverSession(driverId: number, sessionToken: string): Promise<DriverSession>;
+  getDriverSessionByToken(token: string): Promise<DriverSession | undefined>;
+  deactivateDriverSession(token: string): Promise<void>;
 
   // Activity logs
   addActivityLog(log: Omit<InsertActivityLog, "id" | "createdAt">): Promise<ActivityLog>;
@@ -253,6 +260,30 @@ export class DatabaseStorage implements IStorage {
       .where(eq(users.id, userId))
       .returning();
     return updated;
+  }
+
+  async createDriverSession(driverId: number, sessionToken: string): Promise<DriverSession> {
+    const [created] = await db
+      .insert(driverSessions)
+      .values({ driverId, sessionToken, isActive: true })
+      .returning();
+    return created;
+  }
+
+  async getDriverSessionByToken(token: string): Promise<DriverSession | undefined> {
+    const [session] = await db
+      .select()
+      .from(driverSessions)
+      .where(and(eq(driverSessions.sessionToken, token), eq(driverSessions.isActive, true)))
+      .limit(1);
+    return session;
+  }
+
+  async deactivateDriverSession(token: string): Promise<void> {
+    await db
+      .update(driverSessions)
+      .set({ isActive: false })
+      .where(eq(driverSessions.sessionToken, token));
   }
 
   async addActivityLog(log: Omit<InsertActivityLog, "id" | "createdAt">): Promise<ActivityLog> {
