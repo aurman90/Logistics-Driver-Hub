@@ -17,21 +17,39 @@ class AuthStorage implements IAuthStorage {
     const [countRow] = await db.select({ count: sql<number>`count(*)`.mapWith(Number) }).from(users);
     const isFirstUser = (countRow?.count ?? 0) === 0;
 
-    const [user] = await db
-      .insert(users)
-      .values({
-        ...userData,
-        adminRole: isFirstUser ? "super_admin" : undefined,
-      } as any)
-      .onConflictDoUpdate({
-        target: users.id,
-        set: {
+    try {
+      const [user] = await db
+        .insert(users)
+        .values({
           ...userData,
-          updatedAt: new Date(),
-        },
-      })
-      .returning();
-    return user;
+          adminRole: isFirstUser ? "super_admin" : undefined,
+        } as any)
+        .onConflictDoUpdate({
+          target: users.id,
+          set: {
+            ...userData,
+            updatedAt: new Date(),
+          },
+        })
+        .returning();
+      return user;
+    } catch (err: any) {
+      if (err?.code === "23505" && userData.email) {
+        const [user] = await db
+          .update(users)
+          .set({
+            id: userData.id,
+            firstName: userData.firstName,
+            lastName: userData.lastName,
+            profileImageUrl: userData.profileImageUrl,
+            updatedAt: new Date(),
+          })
+          .where(eq(users.email, userData.email))
+          .returning();
+        return user;
+      }
+      throw err;
+    }
   }
 }
 
