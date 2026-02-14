@@ -18,7 +18,7 @@ const ORIGINS: Record<Lang, string[]> = {
     "مصنع ام القرى",
     "مصنع العربية",
     "مستودع ينبع",
-    "مستودع الخمرة",
+    "مستودع جدة",
   ],
   en: [
     "Yanbu Factory",
@@ -26,7 +26,7 @@ const ORIGINS: Record<Lang, string[]> = {
     "Umm Al Qura Factory",
     "Al Arabiya Factory",
     "Yanbu Warehouse",
-    "Al Khumra Warehouse",
+    "Jeddah Warehouse",
   ],
 };
 
