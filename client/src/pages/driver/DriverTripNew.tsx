@@ -10,20 +10,37 @@ import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import { useI18n, useT, type Lang } from "@/lib/i18n";
 
-const CITIES: Record<Lang, string[]> = {
+const ORIGINS: Record<Lang, string[]> = {
   ar: [
-    "الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام",
-    "الخبر", "الظهران", "الطائف", "تبوك", "بريدة",
-    "حائل", "أبها", "خميس مشيط", "جازان", "نجران",
-    "الجبيل", "ينبع", "القصيم", "الأحساء", "عرعر",
-    "سكاكا", "الباحة",
+    "مصنع ينبع",
+    "مصنع المتحدة",
+    "مصنع ام القرى",
+    "مصنع العربية",
+    "مستودع جدة",
+    "مستودع الخمرة",
   ],
   en: [
-    "Riyadh", "Jeddah", "Mecca", "Medina", "Dammam",
-    "Khobar", "Dhahran", "Taif", "Tabuk", "Buraydah",
-    "Hail", "Abha", "Khamis Mushait", "Jazan", "Najran",
-    "Jubail", "Yanbu", "Qassim", "Al Ahsa", "Arar",
-    "Sakaka", "Al Baha",
+    "Yanbu Factory",
+    "Al Muttahida Factory",
+    "Umm Al Qura Factory",
+    "Al Arabiya Factory",
+    "Jeddah Warehouse",
+    "Al Khumra Warehouse",
+  ],
+};
+
+const DESTINATIONS: Record<Lang, string[]> = {
+  ar: [
+    "مكة", "وسط جدة", "الخمرة", "الشعيبة", "الصناعية الثالث",
+    "الصناعية الثانية", "عسفان", "ذهبان", "شمال جدة", "الحمدانية",
+    "الميناء", "أملج", "ينبع", "شرما", "ضبا",
+    "تبوك", "تروجينا", "أخرى",
+  ],
+  en: [
+    "Mecca", "Central Jeddah", "Al Khumra", "Al Shuaiba", "Industrial 3rd",
+    "Industrial 2nd", "Asfan", "Dhahban", "North Jeddah", "Al Hamdaniya",
+    "The Port", "Amlaj", "Yanbu", "Sharma", "Duba",
+    "Tabuk", "Trojena", "Other",
   ],
 };
 
@@ -45,7 +62,8 @@ function DriverTripNewInner() {
   const { lang, dir } = useI18n();
   const { data: me } = useDriverMe();
   const { data: unread } = useUnreadCount();
-  const cities = CITIES[lang];
+  const origins = ORIGINS[lang];
+  const destinations = DESTINATIONS[lang];
 
   const createTrip = useCreateDriverTrip();
 
@@ -117,8 +135,8 @@ function DriverTripNewInner() {
                 <SelectValue placeholder={t("selectOrigin")} />
               </SelectTrigger>
               <SelectContent>
-                {cities.map((city, i) => (
-                  <SelectItem key={i} value={CITIES.ar[i]}>{city}</SelectItem>
+                {origins.map((place, i) => (
+                  <SelectItem key={i} value={ORIGINS.ar[i]}>{place}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -129,8 +147,8 @@ function DriverTripNewInner() {
                 <SelectValue placeholder={t("selectDestination")} />
               </SelectTrigger>
               <SelectContent>
-                {cities.map((city, i) => (
-                  <SelectItem key={i} value={CITIES.ar[i]}>{city}</SelectItem>
+                {destinations.map((place, i) => (
+                  <SelectItem key={i} value={DESTINATIONS.ar[i]}>{place}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
