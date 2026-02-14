@@ -92,6 +92,11 @@ function DriverTripsInner() {
                     <div className="mt-0.5 text-xs text-muted-foreground">
                       {trip.origin || "—"} &larr; {trip.destination || "—"}
                     </div>
+                    {(trip as any).weightTons && (
+                      <div className="mt-0.5 text-xs text-muted-foreground ltr-numbers">
+                        {(trip as any).weightTons} {t("ton")}
+                      </div>
+                    )}
                     {created && (
                       <div className="mt-0.5 text-xs text-muted-foreground ltr-numbers">
                         {format(created, "yyyy-MM-dd HH:mm")}

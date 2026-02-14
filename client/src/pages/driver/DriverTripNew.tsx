@@ -52,6 +52,7 @@ function DriverTripNewInner() {
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState("");
+  const [weightTons, setWeightTons] = useState("");
 
   const canSave = useMemo(() => invoiceNumber.trim().length >= 1, [invoiceNumber]);
 
@@ -69,6 +70,7 @@ function DriverTripNewInner() {
         invoiceNumber: invoiceNumber.trim(),
         origin: origin || undefined,
         destination: destination || undefined,
+        weightTons: weightTons.trim() || undefined,
         fareAmount: 0,
       });
 
@@ -132,6 +134,20 @@ function DriverTripNewInner() {
             </Select>
           </FormField>
         </div>
+
+        <FormField label={t("weightTons")} testId="trip-weight">
+          <Input
+            data-testid="trip-weight"
+            className="h-12 rounded-xl text-base ltr-numbers"
+            value={weightTons}
+            onChange={(e) => {
+              const v = e.target.value.replace(/[^0-9.]/g, "");
+              setWeightTons(v);
+            }}
+            placeholder={t("enterWeight")}
+            inputMode="decimal"
+          />
+        </FormField>
 
         <div className="pt-2 space-y-2">
           <Button

@@ -89,6 +89,7 @@ export const trips = pgTable(
     customerPhoneNumber: varchar("customer_phone_number", { length: 32 }),
 
     fareAmount: integer("fare_amount").notNull().default(0),
+    weightTons: text("weight_tons"),
 
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
