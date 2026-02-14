@@ -97,6 +97,7 @@ export const trips = pgTable(
     reviewedBy: varchar("reviewed_by", { length: 255 }),
     reviewedAt: timestamp("reviewed_at"),
 
+    tripDate: timestamp("trip_date").notNull().defaultNow(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (table) => [

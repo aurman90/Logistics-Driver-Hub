@@ -9,6 +9,7 @@ import { useCreateDriverTrip, useDriverMe, useUnreadCount } from "@/hooks/use-dr
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import { useI18n, useT, type Lang } from "@/lib/i18n";
+import { Calendar } from "lucide-react";
 
 const ORIGINS: Record<Lang, string[]> = {
   ar: [
@@ -72,6 +73,8 @@ function DriverTripNewInner() {
   const [destination, setDestination] = useState("");
   const [weightTons, setWeightTons] = useState("");
   const [purchaseOrder, setPurchaseOrder] = useState("");
+  const [dateMode, setDateMode] = useState<"now" | "custom">("now");
+  const [customDate, setCustomDate] = useState("");
 
   const canSave = useMemo(() => invoiceNumber.trim().length >= 1, [invoiceNumber]);
 
@@ -84,6 +87,10 @@ function DriverTripNewInner() {
         return;
       }
 
+      const tripDate = dateMode === "custom" && customDate
+        ? new Date(customDate)
+        : new Date();
+
       const created = await createTrip.mutateAsync({
         driverId,
         invoiceNumber: invoiceNumber.trim(),
@@ -92,6 +99,7 @@ function DriverTripNewInner() {
         weightTons: weightTons.trim() || undefined,
         purchaseOrder: purchaseOrder.trim() || undefined,
         fareAmount: 0,
+        tripDate,
       });
 
       toast({
@@ -154,6 +162,40 @@ function DriverTripNewInner() {
             </Select>
           </FormField>
         </div>
+
+        <FormField label={t("tripDate")} testId="trip-date-field">
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant={dateMode === "now" ? "default" : "outline"}
+              className="flex-1 h-12 rounded-xl text-base toggle-elevate"
+              onClick={() => { setDateMode("now"); setCustomDate(""); }}
+              data-testid="trip-date-now"
+            >
+              {t("now")}
+            </Button>
+            <Button
+              type="button"
+              variant={dateMode === "custom" ? "default" : "outline"}
+              className="flex-1 h-12 rounded-xl text-base gap-2 toggle-elevate"
+              onClick={() => setDateMode("custom")}
+              data-testid="trip-date-custom"
+            >
+              <Calendar className="h-4 w-4" />
+              {t("customDate")}
+            </Button>
+          </div>
+          {dateMode === "custom" && (
+            <Input
+              data-testid="trip-date-input"
+              type="date"
+              className="mt-2 h-12 rounded-xl text-base ltr-numbers"
+              value={customDate}
+              onChange={(e) => setCustomDate(e.target.value)}
+              dir="ltr"
+            />
+          )}
+        </FormField>
 
         <FormField label={t("purchaseOrder")} testId="trip-purchase-order">
           <Input

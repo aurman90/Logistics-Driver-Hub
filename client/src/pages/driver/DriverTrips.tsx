@@ -79,7 +79,7 @@ function DriverTripsInner() {
       ) : (
         <div className="space-y-2" data-testid="driver-trips-list">
           {(data ?? []).map((trip) => {
-            const created = trip.createdAt ? new Date(trip.createdAt as any) : null;
+            const created = (trip as any).tripDate ? new Date((trip as any).tripDate) : trip.createdAt ? new Date(trip.createdAt as any) : null;
             return (
               <Card
                 key={trip.id}
