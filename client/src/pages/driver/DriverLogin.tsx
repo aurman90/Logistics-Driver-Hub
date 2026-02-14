@@ -6,7 +6,7 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp
 import { Button } from "@/components/ui/button";
 import { useRequestOtp, useVerifyOtp, useDriverSession } from "@/hooks/use-driver-auth";
 import { useToast } from "@/hooks/use-toast";
-import { Phone, ShieldCheck, Languages } from "lucide-react";
+import { Phone, ShieldCheck, Languages, Shield } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useI18n, useT } from "@/lib/i18n";
 
@@ -157,6 +157,17 @@ export default function DriverLogin() {
                 </Button>
               </div>
             )}
+          </div>
+
+          <div className="mt-8 pt-6 border-t border-border text-center">
+            <a
+              href="/admin"
+              data-testid="link-admin-login"
+              className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors"
+            >
+              <Shield className="h-4 w-4" />
+              <span>{lang === "ar" ? "دخول الإداريين" : "Admin Login"}</span>
+            </a>
           </div>
         </div>
       </div>
