@@ -4,10 +4,36 @@ import { DriverGate } from "@/components/DriverGate";
 import { DriverTopBar } from "@/components/DriverTopBar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCreateDriverTrip, useDriverMe, useUnreadCount } from "@/hooks/use-driver";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import { useI18n, useT } from "@/lib/i18n";
+
+const CITIES = [
+  "الرياض",
+  "جدة",
+  "مكة المكرمة",
+  "المدينة المنورة",
+  "الدمام",
+  "الخبر",
+  "الظهران",
+  "الطائف",
+  "تبوك",
+  "بريدة",
+  "حائل",
+  "أبها",
+  "خميس مشيط",
+  "جازان",
+  "نجران",
+  "الجبيل",
+  "ينبع",
+  "القصيم",
+  "الأحساء",
+  "عرعر",
+  "سكاكا",
+  "الباحة",
+];
 
 export default function DriverTripNew() {
   const { dir } = useI18n();
@@ -32,10 +58,8 @@ function DriverTripNewInner() {
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState("");
-  const [customerPhoneNumber, setCustomerPhoneNumber] = useState("");
-  const [fareAmount, setFareAmount] = useState<string>("");
 
-  const canSave = useMemo(() => invoiceNumber.trim().length >= 3, [invoiceNumber]);
+  const canSave = useMemo(() => invoiceNumber.trim().length >= 1, [invoiceNumber]);
 
   const onSave = async () => {
     try {
@@ -46,15 +70,12 @@ function DriverTripNewInner() {
         return;
       }
 
-      const amount = fareAmount.trim() === "" ? 0 : Number(fareAmount);
-
       const created = await createTrip.mutateAsync({
         driverId,
         invoiceNumber: invoiceNumber.trim(),
-        origin: origin.trim() || undefined,
-        destination: destination.trim() || undefined,
-        customerPhoneNumber: customerPhoneNumber.trim() || undefined,
-        fareAmount: amount,
+        origin: origin || undefined,
+        destination: destination || undefined,
+        fareAmount: 0,
       });
 
       toast({
@@ -82,53 +103,41 @@ function DriverTripNewInner() {
             data-testid="trip-invoice"
             className="h-12 rounded-xl text-base ltr-numbers"
             value={invoiceNumber}
-            onChange={(e) => setInvoiceNumber(e.target.value)}
-            placeholder="INV-0001"
+            onChange={(e) => {
+              const v = e.target.value.replace(/[^0-9]/g, "");
+              setInvoiceNumber(v);
+            }}
+            placeholder="0001"
+            inputMode="numeric"
           />
         </FormField>
 
         <div className="grid grid-cols-2 gap-3">
           <FormField label={t("from")} testId="trip-origin-field">
-            <Input
-              data-testid="trip-origin"
-              className="h-12 rounded-xl text-base"
-              value={origin}
-              onChange={(e) => setOrigin(e.target.value)}
-              placeholder={t("from")}
-            />
+            <Select value={origin} onValueChange={setOrigin} dir="rtl">
+              <SelectTrigger data-testid="trip-origin" className="h-12 rounded-xl text-base">
+                <SelectValue placeholder={t("selectOrigin")} />
+              </SelectTrigger>
+              <SelectContent>
+                {CITIES.map((city) => (
+                  <SelectItem key={city} value={city}>{city}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </FormField>
           <FormField label={t("to")} testId="trip-destination-field">
-            <Input
-              data-testid="trip-destination"
-              className="h-12 rounded-xl text-base"
-              value={destination}
-              onChange={(e) => setDestination(e.target.value)}
-              placeholder={t("to")}
-            />
+            <Select value={destination} onValueChange={setDestination} dir="rtl">
+              <SelectTrigger data-testid="trip-destination" className="h-12 rounded-xl text-base">
+                <SelectValue placeholder={t("selectDestination")} />
+              </SelectTrigger>
+              <SelectContent>
+                {CITIES.map((city) => (
+                  <SelectItem key={city} value={city}>{city}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </FormField>
         </div>
-
-        <FormField label={t("customerPhone")} testId="trip-customer-field">
-          <Input
-            data-testid="trip-customer-phone"
-            className="h-12 rounded-xl text-base ltr-numbers"
-            value={customerPhoneNumber}
-            onChange={(e) => setCustomerPhoneNumber(e.target.value)}
-            placeholder="+966..."
-            inputMode="tel"
-          />
-        </FormField>
-
-        <FormField label={t("fare")} testId="trip-fare-field">
-          <Input
-            data-testid="trip-fare"
-            className="h-12 rounded-xl text-base ltr-numbers"
-            value={fareAmount}
-            onChange={(e) => setFareAmount(e.target.value)}
-            placeholder="0"
-            inputMode="numeric"
-          />
-        </FormField>
 
         <div className="pt-2 space-y-2">
           <Button
