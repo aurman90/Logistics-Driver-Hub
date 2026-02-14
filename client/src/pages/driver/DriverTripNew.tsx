@@ -53,6 +53,7 @@ function DriverTripNewInner() {
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState("");
   const [weightTons, setWeightTons] = useState("");
+  const [purchaseOrder, setPurchaseOrder] = useState("");
 
   const canSave = useMemo(() => invoiceNumber.trim().length >= 1, [invoiceNumber]);
 
@@ -71,6 +72,7 @@ function DriverTripNewInner() {
         origin: origin || undefined,
         destination: destination || undefined,
         weightTons: weightTons.trim() || undefined,
+        purchaseOrder: purchaseOrder.trim() || undefined,
         fareAmount: 0,
       });
 
@@ -134,6 +136,20 @@ function DriverTripNewInner() {
             </Select>
           </FormField>
         </div>
+
+        <FormField label={t("purchaseOrder")} testId="trip-purchase-order">
+          <Input
+            data-testid="trip-purchase-order"
+            className="h-12 rounded-xl text-base"
+            dir="ltr"
+            value={purchaseOrder}
+            onChange={(e) => {
+              const v = e.target.value.replace(/[^a-zA-Z0-9\-_/ ]/g, "");
+              setPurchaseOrder(v);
+            }}
+            placeholder={t("enterPurchaseOrder")}
+          />
+        </FormField>
 
         <FormField label={t("weightTons")} testId="trip-weight">
           <Input

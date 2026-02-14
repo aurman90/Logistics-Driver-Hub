@@ -90,6 +90,7 @@ export const trips = pgTable(
 
     fareAmount: integer("fare_amount").notNull().default(0),
     weightTons: text("weight_tons"),
+    purchaseOrder: varchar("purchase_order", { length: 64 }),
 
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
