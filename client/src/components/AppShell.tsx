@@ -26,6 +26,7 @@ import { useDriverLogout } from "@/hooks/use-driver-auth";
 import { useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 type NavItem = {
   href: string;
@@ -196,6 +197,7 @@ export function AppShell({
                 </div>
 
                 <div className="flex items-center gap-2">
+                  <ThemeToggle />
                   {rightSlot}
                   {isAdmin && (
                     <div className="hidden sm:flex items-center gap-2 rounded-2xl bg-secondary/70 px-3 py-2 ring-1 ring-border">

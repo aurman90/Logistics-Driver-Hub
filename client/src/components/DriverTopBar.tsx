@@ -3,6 +3,7 @@ import { Bell, ChevronRight, ChevronLeft, Languages } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n, useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export function DriverTopBar({
   title,
@@ -41,6 +42,7 @@ export function DriverTopBar({
         </div>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle />
           <Button
             data-testid="driver-lang-toggle"
             variant="ghost"

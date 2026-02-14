@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Check, X, MapPin, FileText, User, Truck, Weight, Calendar, Loader2 } from "lucide-react";
+import { Check, X, MapPin, FileText, User, Truck, Weight, Calendar, Loader2, Download } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { exportToExcel, exportToCSV } from "@/lib/export-utils";
 
 type TripStatus = "pending" | "approved" | "rejected";
 
@@ -90,18 +91,93 @@ export default function AdminTripApprovals() {
 
   return (
     <AppShell variant="admin" title="الموافقات على الرحلات">
-      <div className="flex flex-wrap gap-2" data-testid="trip-status-filters">
-        {STATUS_FILTERS.map((filter) => (
-          <Button
-            key={filter.value}
-            variant={statusFilter === filter.value ? "default" : "outline"}
-            className="toggle-elevate"
-            onClick={() => setStatusFilter(filter.value)}
-            data-testid={`filter-${filter.value || "all"}`}
-          >
-            {filter.label}
-          </Button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2" data-testid="trip-status-filters">
+          {STATUS_FILTERS.map((filter) => (
+            <Button
+              key={filter.value}
+              variant={statusFilter === filter.value ? "default" : "outline"}
+              className="toggle-elevate"
+              onClick={() => setStatusFilter(filter.value)}
+              data-testid={`filter-${filter.value || "all"}`}
+            >
+              {filter.label}
+            </Button>
+          ))}
+        </div>
+        {(trips ?? []).length > 0 && (
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              className="rounded-2xl"
+              onClick={() => {
+                const rows = (trips ?? []).map((t) => ({
+                  invoiceNumber: t.invoiceNumber,
+                  driverName: t.driverName,
+                  origin: t.origin,
+                  destination: t.destination,
+                  fareAmount: t.fareAmount,
+                  weightTons: t.weightTons ?? "",
+                  status: STATUS_CONFIG[t.status]?.label ?? t.status,
+                  createdAt: new Date(t.createdAt).toLocaleDateString("ar-SA"),
+                }));
+                exportToExcel(
+                  rows,
+                  [
+                    { key: "invoiceNumber", label: "رقم الفاتورة" },
+                    { key: "driverName", label: "السائق" },
+                    { key: "origin", label: "من" },
+                    { key: "destination", label: "إلى" },
+                    { key: "fareAmount", label: "الأجرة" },
+                    { key: "weightTons", label: "الوزن (طن)" },
+                    { key: "status", label: "الحالة" },
+                    { key: "createdAt", label: "التاريخ" },
+                  ],
+                  `hemays-trips-${new Date().toISOString().slice(0, 10)}`,
+                  "الرحلات",
+                );
+              }}
+              data-testid="button-export-trips-excel"
+            >
+              <Download className="h-4 w-4" />
+              تصدير Excel
+            </Button>
+            <Button
+              variant="outline"
+              className="rounded-2xl"
+              onClick={() => {
+                const rows = (trips ?? []).map((t) => ({
+                  invoiceNumber: t.invoiceNumber,
+                  driverName: t.driverName,
+                  origin: t.origin,
+                  destination: t.destination,
+                  fareAmount: t.fareAmount,
+                  weightTons: t.weightTons ?? "",
+                  status: STATUS_CONFIG[t.status]?.label ?? t.status,
+                  createdAt: new Date(t.createdAt).toLocaleDateString("ar-SA"),
+                }));
+                exportToCSV(
+                  rows,
+                  [
+                    { key: "invoiceNumber", label: "رقم الفاتورة" },
+                    { key: "driverName", label: "السائق" },
+                    { key: "origin", label: "من" },
+                    { key: "destination", label: "إلى" },
+                    { key: "fareAmount", label: "الأجرة" },
+                    { key: "weightTons", label: "الوزن (طن)" },
+                    { key: "status", label: "الحالة" },
+                    { key: "createdAt", label: "التاريخ" },
+                  ],
+                  `hemays-trips-${new Date().toISOString().slice(0, 10)}`,
+                );
+              }}
+              data-testid="button-export-trips-csv"
+            >
+              <Download className="h-4 w-4" />
+              تصدير CSV
+            </Button>
+          </div>
+        )}
       </div>
 
       <div className="mt-4 space-y-3" data-testid="trips-list">

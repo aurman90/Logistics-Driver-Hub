@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useRequestOtp, useVerifyOtp, useDriverSession } from "@/hooks/use-driver-auth";
 import { useToast } from "@/hooks/use-toast";
 import { Phone, ShieldCheck, Languages } from "lucide-react";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { useI18n, useT } from "@/lib/i18n";
 
 export default function DriverLogin() {
@@ -64,7 +65,8 @@ export default function DriverLogin() {
     <AppShell variant="driver" dir={dir}>
       <div className="flex min-h-[80dvh] items-center justify-center px-4">
         <div className="w-full max-w-sm animate-hemays-in">
-          <div className="mb-2 flex justify-end">
+          <div className="mb-2 flex items-center justify-end gap-1">
+            <ThemeToggle />
             <Button
               data-testid="login-lang-toggle"
               variant="ghost"

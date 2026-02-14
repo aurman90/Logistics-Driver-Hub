@@ -22,7 +22,9 @@ import {
   Droplets,
   Search,
   User,
+  Download,
 } from "lucide-react";
+import { exportToExcel, exportToCSV } from "@/lib/export-utils";
 import type { Driver } from "@shared/schema";
 
 type DriverExpense = {
@@ -136,6 +138,71 @@ export default function AdminExpenseReport() {
               <Search className="h-4 w-4" />
               بحث
             </Button>
+            {driverRows.length > 0 && (
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  className="rounded-2xl"
+                  onClick={() => {
+                    const rows = driverRows.map((dr) => ({
+                      driverName: dr.driverName,
+                      totalTrips: dr.totalTrips,
+                      totalEarnings: dr.totalEarnings,
+                      totalFuelCost: dr.totalFuelCost,
+                      totalFuelLiters: dr.totalFuelLiters,
+                      netProfit: dr.netProfit,
+                    }));
+                    exportToExcel(
+                      rows,
+                      [
+                        { key: "driverName", label: "السائق" },
+                        { key: "totalTrips", label: "عدد الرحلات" },
+                        { key: "totalEarnings", label: "الإيرادات (ر.س)" },
+                        { key: "totalFuelCost", label: "تكلفة الوقود (ر.س)" },
+                        { key: "totalFuelLiters", label: "لترات الوقود" },
+                        { key: "netProfit", label: "صافي الربح (ر.س)" },
+                      ],
+                      `hemays-expenses-${new Date().toISOString().slice(0, 10)}`,
+                      "سجل المصروفات",
+                    );
+                  }}
+                  data-testid="button-export-excel"
+                >
+                  <Download className="h-4 w-4" />
+                  تصدير Excel
+                </Button>
+                <Button
+                  variant="outline"
+                  className="rounded-2xl"
+                  onClick={() => {
+                    const rows = driverRows.map((dr) => ({
+                      driverName: dr.driverName,
+                      totalTrips: dr.totalTrips,
+                      totalEarnings: dr.totalEarnings,
+                      totalFuelCost: dr.totalFuelCost,
+                      totalFuelLiters: dr.totalFuelLiters,
+                      netProfit: dr.netProfit,
+                    }));
+                    exportToCSV(
+                      rows,
+                      [
+                        { key: "driverName", label: "السائق" },
+                        { key: "totalTrips", label: "عدد الرحلات" },
+                        { key: "totalEarnings", label: "الإيرادات (ر.س)" },
+                        { key: "totalFuelCost", label: "تكلفة الوقود (ر.س)" },
+                        { key: "totalFuelLiters", label: "لترات الوقود" },
+                        { key: "netProfit", label: "صافي الربح (ر.س)" },
+                      ],
+                      `hemays-expenses-${new Date().toISOString().slice(0, 10)}`,
+                    );
+                  }}
+                  data-testid="button-export-csv"
+                >
+                  <Download className="h-4 w-4" />
+                  تصدير CSV
+                </Button>
+              </div>
+            )}
           </div>
         </Card>
 
