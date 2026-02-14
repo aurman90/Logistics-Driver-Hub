@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { AppShell } from "@/components/AppShell";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Button } from "@/components/ui/button";
 import { useRequestOtp, useVerifyOtp, useDriverSession } from "@/hooks/use-driver-auth";
 import { useToast } from "@/hooks/use-toast";
-import { Phone, ShieldCheck, Sparkles } from "lucide-react";
+import { Phone, ShieldCheck } from "lucide-react";
 
 export default function DriverLogin() {
   const [, navigate] = useLocation();
@@ -56,7 +55,7 @@ export default function DriverLogin() {
         toast({ title: "رمز غير صحيح", description: "تحقق من الرمز وحاول مرة أخرى.", variant: "destructive" });
         return;
       }
-      toast({ title: "تم تسجيل الدخول", description: "مرحبًا بك! جاري تحويلك للوحة السائق." });
+      toast({ title: "تم تسجيل الدخول", description: "مرحبًا بك!" });
       navigate("/driver");
     } catch (e: any) {
       toast({ title: "تعذر التحقق", description: e?.message ?? "خطأ غير معروف", variant: "destructive" });
@@ -65,48 +64,38 @@ export default function DriverLogin() {
 
   return (
     <AppShell variant="driver" dir="rtl">
-      <div className="mx-auto max-w-md">
-        <div className="mb-4">
-          <div className="inline-flex items-center gap-2 rounded-full bg-secondary/70 px-3 py-1.5 ring-1 ring-border">
-            <Sparkles className="h-4 w-4 text-foreground/80" />
-            <span className="text-xs font-semibold text-foreground/80">واجهة السائق — تسجيل OTP</span>
-          </div>
-          <h1 className="mt-3 text-2xl">تسجيل دخول سريع</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            أدخل رقم هاتفك ثم رمز OTP للدخول.
-          </p>
-        </div>
-
-        <Card className="glass rounded-3xl p-5 shadow-float animate-hemays-in" data-testid="driver-login-card">
-          <div className="flex items-start gap-3">
-            <div className="grid h-12 w-12 place-items-center rounded-3xl bg-gradient-to-br from-primary/18 to-accent/12 ring-1 ring-border">
-              <Phone className="h-5 w-5 text-foreground/75" />
+      <div className="flex min-h-[80dvh] items-center justify-center px-4">
+        <div className="w-full max-w-sm animate-hemays-in">
+          <div className="mb-8 text-center">
+            <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-primary/10 ring-1 ring-primary/20">
+              <Phone className="h-7 w-7 text-primary" />
             </div>
-            <div className="min-w-0">
-              <div className="text-sm font-semibold">رقم الهاتف</div>
-              <div className="text-xs text-muted-foreground">
-                مثال: <span className="ltr-numbers">+9665xxxxxxx</span>
-              </div>
-            </div>
+            <h1 className="text-2xl font-semibold">تسجيل الدخول</h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              أدخل رقم هاتفك لتلقي رمز التحقق
+            </p>
           </div>
 
-          <div className="mt-4 grid gap-3">
-            <Input
-              data-testid="driver-phone-input"
-              className="control-lg rounded-2xl bg-background/70 ring-1 ring-border focus:border-primary focus:ring-4 focus:ring-ring/15"
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-              placeholder="+966..."
-              inputMode="tel"
-            />
+          <div className="space-y-4">
+            <div>
+              <label className="mb-2 block text-sm font-medium" data-testid="label-phone">رقم الهاتف</label>
+              <Input
+                data-testid="driver-phone-input"
+                className="h-12 rounded-xl text-base ltr-numbers"
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                placeholder="+966..."
+                inputMode="tel"
+              />
+            </div>
 
             {step === "otp" && (
-              <div className="rounded-2xl bg-secondary/55 p-4 ring-1 ring-border" data-testid="driver-otp-box">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-foreground/75" />
-                  <div className="text-sm font-semibold">أدخل رمز OTP</div>
+              <div className="space-y-3 rounded-xl bg-muted/50 p-4" data-testid="driver-otp-box">
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  <ShieldCheck className="h-4 w-4 text-primary" />
+                  <span>أدخل رمز التحقق</span>
                 </div>
-                <div className="mt-3 flex justify-center">
+                <div className="flex justify-center">
                   <InputOTP
                     data-testid="driver-otp-input"
                     maxLength={6}
@@ -123,32 +112,29 @@ export default function DriverLogin() {
               </div>
             )}
 
-            <div className="grid gap-2">
-              {step === "phone" ? (
-                <Button
-                  data-testid="driver-request-otp"
-                  className="btn-shimmer h-12 rounded-2xl shadow-premium"
-                  disabled={!canRequest || requestOtp.isPending}
-                  onClick={onRequest}
-                >
-                  {requestOtp.isPending ? "جارٍ الإرسال..." : "إرسال رمز OTP"}
-                </Button>
-              ) : (
+            {step === "phone" ? (
+              <Button
+                data-testid="driver-request-otp"
+                className="h-12 w-full rounded-xl text-base"
+                disabled={!canRequest || requestOtp.isPending}
+                onClick={onRequest}
+              >
+                {requestOtp.isPending ? "جارٍ الإرسال..." : "إرسال رمز التحقق"}
+              </Button>
+            ) : (
+              <div className="space-y-2">
                 <Button
                   data-testid="driver-verify-otp"
-                  className="btn-shimmer h-12 rounded-2xl shadow-premium"
+                  className="h-12 w-full rounded-xl text-base"
                   disabled={!canVerify || verifyOtp.isPending}
                   onClick={onVerify}
                 >
                   {verifyOtp.isPending ? "جارٍ التحقق..." : "تأكيد الدخول"}
                 </Button>
-              )}
-
-              {step === "otp" && (
                 <Button
                   data-testid="driver-change-phone"
-                  variant="secondary"
-                  className="h-12 rounded-2xl"
+                  variant="ghost"
+                  className="h-10 w-full rounded-xl text-sm"
                   onClick={() => {
                     setStep("phone");
                     setCode("");
@@ -156,10 +142,10 @@ export default function DriverLogin() {
                 >
                   تغيير الرقم
                 </Button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
-        </Card>
+        </div>
       </div>
     </AppShell>
   );

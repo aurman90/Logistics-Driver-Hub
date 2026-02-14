@@ -2,11 +2,11 @@ import { AppShell } from "@/components/AppShell";
 import { DriverGate } from "@/components/DriverGate";
 import { DriverTopBar } from "@/components/DriverTopBar";
 import { useDriverTrips, useUnreadCount } from "@/hooks/use-driver";
-import { TripCard } from "@/components/TripCard";
-import { EmptyState } from "@/components/EmptyState";
-import { MapPinned, Plus } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { MapPinned, Plus, RefreshCw } from "lucide-react";
 import { Link } from "wouter";
-import { SectionHeader } from "@/components/SectionHeader";
+import { format } from "date-fns";
 
 export default function DriverTrips() {
   return (
@@ -23,63 +23,88 @@ function DriverTripsInner() {
   const { data, isLoading, isError, refetch, isFetching } = useDriverTrips({ limit: 200 });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 animate-hemays-in">
       <DriverTopBar
         title="سجل الرحلات"
-        subtitle="جميع رحلاتك المسجلة."
         unreadCount={unread?.count ?? 0}
         backHref="/driver"
       />
 
-      <SectionHeader
-        testId="driver-trips-header"
-        title="الرحلات"
-        description="ابحث بصريًا عبر رقم الفاتورة والتاريخ."
-        right={
-          <div className="flex items-center gap-2">
-            <button
-              data-testid="driver-trips-refresh"
-              onClick={() => refetch()}
-              className="focus-ring rounded-2xl bg-background/70 px-3 py-2 text-sm font-semibold ring-1 ring-border transition-all duration-200 hover:bg-background hover:shadow-sm"
-            >
-              {isFetching ? "تحديث..." : "تحديث"}
-            </button>
-            <Link
-              href="/driver/trips/new"
-              data-testid="driver-trips-new"
-              className="btn-shimmer focus-ring inline-flex items-center gap-2 rounded-2xl bg-gradient-to-br from-primary to-primary/85 px-3 py-2 text-sm font-semibold text-primary-foreground shadow-premium transition-all duration-200 hover:-translate-y-0.5"
-            >
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm text-muted-foreground">
+          {isLoading ? "..." : `${(data ?? []).length} رحلة`}
+        </span>
+        <div className="flex items-center gap-2">
+          <Button
+            data-testid="driver-trips-refresh"
+            variant="ghost"
+            size="icon"
+            onClick={() => refetch()}
+            disabled={isFetching}
+          >
+            <RefreshCw className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
+          </Button>
+          <Link href="/driver/trips/new">
+            <Button data-testid="driver-trips-new" size="sm">
               <Plus className="h-4 w-4" />
-              رحلة جديدة
-            </Link>
-          </div>
-        }
-      />
+              <span>رحلة جديدة</span>
+            </Button>
+          </Link>
+        </div>
+      </div>
 
       {isLoading ? (
-        <div className="grid gap-2" data-testid="driver-trips-loading">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-24 rounded-2xl bg-muted animate-pulse" />
+        <div className="space-y-2" data-testid="driver-trips-loading">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="h-16 rounded-xl bg-muted animate-pulse" />
           ))}
         </div>
       ) : isError ? (
-        <div className="glass rounded-3xl p-6 text-sm text-destructive" data-testid="driver-trips-error">
-          تعذر تحميل الرحلات.
-        </div>
+        <Card className="rounded-xl p-4 text-sm text-destructive" data-testid="driver-trips-error">
+          تعذر تحميل الرحلات
+        </Card>
       ) : (data ?? []).length === 0 ? (
-        <EmptyState
-          icon={<MapPinned className="h-6 w-6 text-foreground/70" />}
-          title="لا توجد رحلات"
-          description="ابدأ بتسجيل رحلتك الأولى."
-          actionLabel="تسجيل رحلة"
-          onAction={() => (window.location.href = "/driver/trips/new")}
-          testId="driver-trips-empty-action"
-        />
+        <Card className="rounded-xl p-8 text-center" data-testid="driver-trips-empty">
+          <MapPinned className="mx-auto h-8 w-8 text-muted-foreground/50" />
+          <p className="mt-3 text-sm text-muted-foreground">لا توجد رحلات بعد</p>
+          <Link href="/driver/trips/new">
+            <Button data-testid="driver-trips-empty-action" className="mt-4" size="sm">
+              تسجيل رحلة
+            </Button>
+          </Link>
+        </Card>
       ) : (
-        <div className="grid gap-2" data-testid="driver-trips-list">
-          {(data ?? []).map((trip) => (
-            <TripCard key={trip.id} trip={trip} testId={`driver-trip-${trip.id}`} />
-          ))}
+        <div className="space-y-2" data-testid="driver-trips-list">
+          {(data ?? []).map((trip) => {
+            const created = trip.createdAt ? new Date(trip.createdAt as any) : null;
+            return (
+              <Card
+                key={trip.id}
+                className="rounded-xl p-3"
+                data-testid={`driver-trip-${trip.id}`}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium ltr-numbers">{trip.invoiceNumber}</div>
+                    <div className="mt-0.5 text-xs text-muted-foreground">
+                      {trip.origin || "—"} ← {trip.destination || "—"}
+                    </div>
+                    {created && (
+                      <div className="mt-0.5 text-xs text-muted-foreground ltr-numbers">
+                        {format(created, "yyyy-MM-dd HH:mm")}
+                      </div>
+                    )}
+                  </div>
+                  <div className="shrink-0 text-left">
+                    <div className="text-sm font-semibold ltr-numbers">
+                      {trip.fareAmount ?? 0}
+                    </div>
+                    <div className="text-xs text-muted-foreground">SAR</div>
+                  </div>
+                </div>
+              </Card>
+            );
+          })}
         </div>
       )}
     </div>

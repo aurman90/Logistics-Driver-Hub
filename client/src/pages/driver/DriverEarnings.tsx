@@ -4,10 +4,9 @@ import { DriverGate } from "@/components/DriverGate";
 import { DriverTopBar } from "@/components/DriverTopBar";
 import { useEarningsSummary, useUnreadCount } from "@/hooks/use-driver";
 import { Card } from "@/components/ui/card";
-import { MetricCard } from "@/components/MetricCard";
-import { Wallet, CalendarDays } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { MapPinned, Wallet } from "lucide-react";
 
 export default function DriverEarnings() {
   return (
@@ -34,94 +33,70 @@ function DriverEarningsInner() {
   const { data, isLoading, isError, refetch, isFetching } = useEarningsSummary(params);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 animate-hemays-in">
       <DriverTopBar
         title="الأرباح"
-        subtitle="ملخص مبسط للأرباح وعدد الرحلات."
         unreadCount={unread?.count ?? 0}
         backHref="/driver"
       />
 
-      <Card className="glass rounded-3xl p-5 shadow-premium">
-        <div className="flex items-center gap-2">
-          <div className="grid h-11 w-11 place-items-center rounded-3xl bg-gradient-to-br from-primary/18 to-accent/12 ring-1 ring-border">
-            <CalendarDays className="h-5 w-5 text-foreground/75" />
+      <div className="grid grid-cols-2 gap-3">
+        <Card className="rounded-xl p-4" data-testid="earnings-total-trips">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <MapPinned className="h-4 w-4" />
+            <span className="text-xs">عدد الرحلات</span>
           </div>
-          <div>
-            <div className="text-sm font-semibold">تصفية بالتاريخ (اختياري)</div>
-            <div className="text-xs text-muted-foreground ltr-numbers">YYYY-MM-DD</div>
+          <div className="mt-2 text-2xl font-semibold ltr-numbers">
+            {isLoading ? "..." : data?.totalTrips ?? 0}
           </div>
-        </div>
+        </Card>
+        <Card className="rounded-xl p-4" data-testid="earnings-total">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Wallet className="h-4 w-4" />
+            <span className="text-xs">إجمالي الأرباح</span>
+          </div>
+          <div className="mt-2 text-2xl font-semibold ltr-numbers">
+            {isLoading ? "..." : data?.totalEarnings ?? 0}
+            <span className="mr-1 text-sm font-normal text-muted-foreground">SAR</span>
+          </div>
+        </Card>
+      </div>
 
-        <div className="mt-4 grid gap-2 sm:grid-cols-3">
+      <Card className="rounded-xl p-4">
+        <h3 className="mb-3 text-sm font-medium">تصفية بالتاريخ</h3>
+        <div className="grid grid-cols-2 gap-2">
           <Input
             data-testid="earnings-from"
-            className="control-lg rounded-2xl bg-background/70 ring-1 ring-border focus:ring-4 focus:ring-ring/15 ltr-numbers"
+            className="h-10 rounded-lg text-sm ltr-numbers"
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
-            placeholder="من"
+            placeholder="من (YYYY-MM-DD)"
+            type="date"
           />
           <Input
             data-testid="earnings-to"
-            className="control-lg rounded-2xl bg-background/70 ring-1 ring-border focus:ring-4 focus:ring-ring/15 ltr-numbers"
+            className="h-10 rounded-lg text-sm ltr-numbers"
             value={toDate}
             onChange={(e) => setToDate(e.target.value)}
-            placeholder="إلى"
+            placeholder="إلى (YYYY-MM-DD)"
+            type="date"
           />
-          <Button
-            data-testid="earnings-refresh"
-            className="h-12 rounded-2xl btn-shimmer shadow-premium"
-            onClick={() => refetch()}
-            disabled={isFetching}
-          >
-            {isFetching ? "تحديث..." : "حساب"}
-          </Button>
         </div>
+        <Button
+          data-testid="earnings-refresh"
+          className="mt-3 h-10 w-full rounded-xl text-sm"
+          onClick={() => refetch()}
+          disabled={isFetching}
+        >
+          {isFetching ? "جارٍ التحديث..." : "تحديث"}
+        </Button>
       </Card>
 
-      {isLoading ? (
-        <div className="grid gap-3 sm:grid-cols-2" data-testid="earnings-loading">
-          <div className="h-24 rounded-2xl bg-muted animate-pulse" />
-          <div className="h-24 rounded-2xl bg-muted animate-pulse" />
-        </div>
-      ) : isError ? (
-        <div className="glass rounded-3xl p-6 text-sm text-destructive" data-testid="earnings-error">
-          تعذر تحميل ملخص الأرباح.
-        </div>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2" data-testid="earnings-metrics">
-          <MetricCard
-            testId="earnings-total-trips"
-            title="عدد الرحلات"
-            value={data?.totalTrips ?? 0}
-            hint={rangeHint(data?.fromDate, data?.toDate)}
-            icon={<Wallet className="h-5 w-5 text-foreground/70" />}
-            tone="neutral"
-          />
-          <MetricCard
-            testId="earnings-total"
-            title="إجمالي الأرباح"
-            value={`${data?.totalEarnings ?? 0} SAR`}
-            hint={rangeHint(data?.fromDate, data?.toDate)}
-            icon={<Wallet className="h-5 w-5 text-foreground/70" />}
-            tone="primary"
-          />
-        </div>
+      {isError && (
+        <Card className="rounded-xl p-4 text-sm text-destructive" data-testid="earnings-error">
+          تعذر تحميل ملخص الأرباح
+        </Card>
       )}
-
-      <Card className="glass rounded-3xl p-5">
-        <div className="text-sm font-semibold">ملاحظة</div>
-        <p className="mt-1 text-sm text-muted-foreground">
-          هذا الملخص مبسط حسب API الحالي. يمكن توسيعه لاحقًا لعرض تفاصيل يومية/أسبوعية ورواتب شهرية.
-        </p>
-      </Card>
     </div>
   );
-}
-
-function rangeHint(fromDate?: string, toDate?: string) {
-  if (!fromDate && !toDate) return "كامل الفترة";
-  if (fromDate && toDate) return `من ${fromDate} إلى ${toDate}`;
-  if (fromDate) return `من ${fromDate}`;
-  return `حتى ${toDate}`;
 }

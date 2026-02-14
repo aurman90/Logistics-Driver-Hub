@@ -1,17 +1,17 @@
-import { ReactNode, useEffect, useMemo, useState } from "react";
+import { ReactNode, useEffect, useMemo } from "react";
 import { Link, useLocation } from "wouter";
 import {
   Activity,
   Bell,
+  Home,
   LayoutDashboard,
   LogOut,
   MessageSquareText,
   NotebookPen,
   PanelsTopLeft,
-  Phone,
+  Plus,
   Shield,
   ShieldCheck,
-  Sparkles,
   Users,
   Wallet,
 } from "lucide-react";
@@ -146,43 +146,7 @@ export function AppShell({
     [allAdminNav, myPerms],
   );
 
-  const driverNav: NavItem[] = useMemo(
-    () => [
-      {
-        href: "/driver",
-        label: "الرئيسية",
-        icon: <LayoutDashboard className="h-5 w-5" />,
-        testId: "nav-driver-home",
-      },
-      {
-        href: "/driver/trips/new",
-        label: "تسجيل رحلة",
-        icon: <Sparkles className="h-5 w-5" />,
-        testId: "nav-driver-new-trip",
-      },
-      {
-        href: "/driver/trips",
-        label: "سجل الرحلات",
-        icon: <MessageSquareText className="h-5 w-5" />,
-        testId: "nav-driver-trips",
-      },
-      {
-        href: "/driver/earnings",
-        label: "الأرباح",
-        icon: <Wallet className="h-5 w-5" />,
-        testId: "nav-driver-earnings",
-      },
-      {
-        href: "/driver/notifications",
-        label: "الإشعارات",
-        icon: <Bell className="h-5 w-5" />,
-        testId: "nav-driver-notifications",
-      },
-    ],
-    [],
-  );
-
-  const nav = isAdmin ? adminNav : isDriver ? driverNav : [];
+  const nav = isAdmin ? adminNav : [];
   const showTop = variant !== "driver";
 
   return (
@@ -288,8 +252,7 @@ export function AppShell({
           </header>
         )}
 
-        {/* Driver mobile has its own bottom nav; keep content roomy */}
-        <main className={cn("pb-24", showTop ? "pt-5 sm:pt-7" : "pt-4")}>
+        <main className={cn("pb-24", showTop ? "pt-5 sm:pt-7" : "pt-2 px-1")}>
           {children}
         </main>
       </div>
@@ -304,16 +267,11 @@ function DriverBottomNav() {
   const [, navigate] = useLocation();
   const driverLogout = useDriverLogout();
 
-  const items: Array<{
-    href: string;
-    label: string;
-    icon: ReactNode;
-    testId: string;
-  }> = [
-    { href: "/driver", label: "الرئيسية", icon: <LayoutDashboard className="h-5 w-5" />, testId: "bottomnav-home" },
-    { href: "/driver/trips/new", label: "رحلة", icon: <Sparkles className="h-5 w-5" />, testId: "bottomnav-new-trip" },
-    { href: "/driver/trips", label: "السجل", icon: <MessageSquareText className="h-5 w-5" />, testId: "bottomnav-trips" },
-    { href: "/driver/notifications", label: "تنبيهات", icon: <Bell className="h-5 w-5" />, testId: "bottomnav-notifications" },
+  const items = [
+    { href: "/driver", label: "الرئيسية", icon: Home, testId: "bottomnav-home" },
+    { href: "/driver/trips/new", label: "رحلة جديدة", icon: Plus, testId: "bottomnav-new-trip" },
+    { href: "/driver/trips", label: "الرحلات", icon: LayoutDashboard, testId: "bottomnav-trips" },
+    { href: "/driver/earnings", label: "الأرباح", icon: Wallet, testId: "bottomnav-earnings" },
   ];
 
   const handleLogout = async () => {
@@ -322,46 +280,38 @@ function DriverBottomNav() {
   };
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="glass mb-3 rounded-2xl px-2 py-2 shadow-float">
-          <div className="grid grid-cols-5 gap-1">
-            {items.map((it) => {
-              const active = location === it.href;
-              return (
-                <Link
-                  key={it.href}
-                  href={it.href}
-                  data-testid={it.testId}
-                  className={cn(
-                    "focus-ring flex flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-semibold transition-all duration-200",
-                    active
-                      ? "bg-gradient-to-br from-primary to-primary/85 text-primary-foreground shadow-sm"
-                      : "text-foreground/80 hover:bg-secondary/70",
-                  )}
-                >
-                  <span className={cn("grid h-9 w-9 place-items-center rounded-2xl", active ? "bg-white/15" : "bg-background/60 ring-1 ring-border")}>
-                    {it.icon}
-                  </span>
-                  <span className="leading-none">{it.label}</span>
-                </Link>
-              );
-            })}
-            <button
-              data-testid="bottomnav-logout"
-              onClick={handleLogout}
-              disabled={driverLogout.isPending}
-              className={cn(
-                "focus-ring flex flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-semibold transition-all duration-200",
-                "text-foreground/80 hover:bg-secondary/70",
-              )}
-            >
-              <span className="grid h-9 w-9 place-items-center rounded-2xl bg-background/60 ring-1 ring-border">
-                <LogOut className="h-5 w-5" />
-              </span>
-              <span className="leading-none">خروج</span>
-            </button>
-          </div>
+    <div className="fixed inset-x-0 bottom-0 z-50 bg-card/95 backdrop-blur-md border-t border-border safe-area-bottom">
+      <div className="mx-auto max-w-md">
+        <div className="grid grid-cols-5">
+          {items.map((it) => {
+            const active = location === it.href;
+            const Icon = it.icon;
+            return (
+              <Link
+                key={it.href}
+                href={it.href}
+                data-testid={it.testId}
+                className={cn(
+                  "focus-ring flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium transition-colors",
+                  active
+                    ? "text-primary"
+                    : "text-muted-foreground",
+                )}
+              >
+                <Icon className={cn("h-5 w-5", active && "text-primary")} />
+                <span>{it.label}</span>
+              </Link>
+            );
+          })}
+          <button
+            data-testid="bottomnav-logout"
+            onClick={handleLogout}
+            disabled={driverLogout.isPending}
+            className="focus-ring flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors"
+          >
+            <LogOut className="h-5 w-5" />
+            <span>خروج</span>
+          </button>
         </div>
       </div>
     </div>
