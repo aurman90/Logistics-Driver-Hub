@@ -35,13 +35,13 @@ const DESTINATIONS: Record<Lang, string[]> = {
     "مكة", "وسط جدة", "الخمرة", "الشعيبة", "الصناعية الثالث",
     "الصناعية الثانية", "عسفان", "ذهبان", "شمال جدة", "الحمدانية",
     "الميناء", "أملج", "ينبع", "شرما", "ضبا",
-    "تبوك", "تروجينا", "أخرى",
+    "تبوك", "تروجينا", "رابغ", "المدينة المنورة", "أخرى",
   ],
   en: [
     "Mecca", "Central Jeddah", "Al Khumra", "Al Shuaiba", "Industrial 3rd",
     "Industrial 2nd", "Asfan", "Dhahban", "North Jeddah", "Al Hamdaniya",
     "The Port", "Amlaj", "Yanbu", "Sharma", "Duba",
-    "Tabuk", "Trojena", "Other",
+    "Tabuk", "Trojena", "Rabigh", "Madinah", "Other",
   ],
 };
 
