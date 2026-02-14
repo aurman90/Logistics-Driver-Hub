@@ -116,6 +116,7 @@ export const api = {
         path: "/api/driver/trips" as const,
         input: insertTripSchema.omit({ status: true, reviewedBy: true, reviewedAt: true }).extend({
           fareAmount: z.coerce.number().int().min(0).default(0),
+          tripDate: z.coerce.date().optional(),
         }),
         responses: {
           201: z.custom<typeof trips.$inferSelect>(),
