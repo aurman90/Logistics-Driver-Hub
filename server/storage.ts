@@ -8,6 +8,7 @@ import {
   messageTemplates,
   notifications,
   trips,
+  vehicles,
   type ActivityLog,
   type Driver,
   type DriverSession,
@@ -17,11 +18,13 @@ import {
   type InsertDriver,
   type InsertFuelRecord,
   type InsertTrip,
+  type InsertVehicle,
   type MessageLog,
   type MessageTemplate,
   type Notification,
   type Trip,
   type UpdateMessageTemplateRequest,
+  type Vehicle,
 } from "@shared/schema";
 import { users } from "@shared/models/auth";
 import type { User, AdminRole } from "@shared/models/auth";
@@ -71,6 +74,36 @@ export interface IStorage {
   // Activity logs
   addActivityLog(log: Omit<InsertActivityLog, "id" | "createdAt">): Promise<ActivityLog>;
   listActivityLogs(limit: number): Promise<ActivityLog[]>;
+
+  // Vehicle management
+  listVehicles(): Promise<Vehicle[]>;
+  createVehicle(input: InsertVehicle): Promise<Vehicle>;
+  updateVehicle(id: number, updates: Partial<Pick<Vehicle, 'plateNumber' | 'type' | 'model' | 'year' | 'driverId' | 'isActive'>>): Promise<Vehicle | undefined>;
+  getVehicleByDriverId(driverId: number): Promise<Vehicle | undefined>;
+
+  // Trip approvals
+  listAllTrips(status?: string, limit?: number): Promise<(Trip & { driverName?: string })[]>;
+  updateTripStatus(id: number, status: string, reviewedBy: string): Promise<Trip | undefined>;
+
+  // Expense report
+  getExpenseReport(fromDate?: string, toDate?: string, driverId?: number): Promise<{
+    drivers: Array<{
+      driverId: number;
+      driverName: string;
+      totalTrips: number;
+      totalEarnings: number;
+      totalFuelCost: number;
+      totalFuelLiters: number;
+      netProfit: number;
+    }>;
+    totals: {
+      totalTrips: number;
+      totalEarnings: number;
+      totalFuelCost: number;
+      totalFuelLiters: number;
+      netProfit: number;
+    };
+  }>;
 
   // Seed
   seedIfEmpty(): Promise<void>;
@@ -330,6 +363,180 @@ export class DatabaseStorage implements IStorage {
       .from(activityLogs)
       .orderBy(desc(activityLogs.createdAt), desc(activityLogs.id))
       .limit(limit);
+  }
+
+  async listVehicles(): Promise<Vehicle[]> {
+    return db.select().from(vehicles).orderBy(desc(vehicles.createdAt));
+  }
+
+  async createVehicle(input: InsertVehicle): Promise<Vehicle> {
+    const [created] = await db.insert(vehicles).values(input).returning();
+    return created;
+  }
+
+  async updateVehicle(id: number, updates: Partial<Pick<Vehicle, 'plateNumber' | 'type' | 'model' | 'year' | 'driverId' | 'isActive'>>): Promise<Vehicle | undefined> {
+    const [updated] = await db.update(vehicles).set(updates).where(eq(vehicles.id, id)).returning();
+    return updated;
+  }
+
+  async getVehicleByDriverId(driverId: number): Promise<Vehicle | undefined> {
+    const [vehicle] = await db.select().from(vehicles).where(eq(vehicles.driverId, driverId)).limit(1);
+    return vehicle;
+  }
+
+  async listAllTrips(status?: string, limit?: number): Promise<(Trip & { driverName?: string })[]> {
+    const conditions: any[] = [];
+    if (status) {
+      conditions.push(eq(trips.status, status));
+    }
+
+    const rows = await db
+      .select({
+        trip: trips,
+        driverName: drivers.fullName,
+      })
+      .from(trips)
+      .leftJoin(drivers, eq(trips.driverId, drivers.id))
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(desc(trips.createdAt), desc(trips.id))
+      .limit(limit ?? 200);
+
+    return rows.map((r) => ({
+      ...r.trip,
+      driverName: r.driverName ?? undefined,
+    }));
+  }
+
+  async updateTripStatus(id: number, status: string, reviewedBy: string): Promise<Trip | undefined> {
+    const [updated] = await db
+      .update(trips)
+      .set({ status, reviewedBy, reviewedAt: new Date() })
+      .where(eq(trips.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getExpenseReport(fromDate?: string, toDate?: string, driverId?: number): Promise<{
+    drivers: Array<{
+      driverId: number;
+      driverName: string;
+      totalTrips: number;
+      totalEarnings: number;
+      totalFuelCost: number;
+      totalFuelLiters: number;
+      netProfit: number;
+    }>;
+    totals: {
+      totalTrips: number;
+      totalEarnings: number;
+      totalFuelCost: number;
+      totalFuelLiters: number;
+      netProfit: number;
+    };
+  }> {
+    const tripConditions: any[] = [eq(trips.status, "approved")];
+    const fuelConditions: any[] = [];
+
+    if (fromDate) {
+      tripConditions.push(sql`${trips.createdAt} >= ${new Date(fromDate)}`);
+      fuelConditions.push(sql`${fuelRecords.createdAt} >= ${new Date(fromDate)}`);
+    }
+    if (toDate) {
+      tripConditions.push(sql`${trips.createdAt} <= ${new Date(toDate)}`);
+      fuelConditions.push(sql`${fuelRecords.createdAt} <= ${new Date(toDate)}`);
+    }
+    if (driverId) {
+      tripConditions.push(eq(trips.driverId, driverId));
+      fuelConditions.push(eq(fuelRecords.driverId, driverId));
+    }
+
+    const tripData = await db
+      .select({
+        driverId: trips.driverId,
+        totalTrips: sql<number>`count(*)`.mapWith(Number),
+        totalEarnings: sql<number>`coalesce(sum(${trips.fareAmount}), 0)`.mapWith(Number),
+      })
+      .from(trips)
+      .where(and(...tripConditions))
+      .groupBy(trips.driverId);
+
+    const fuelData = await db
+      .select({
+        driverId: fuelRecords.driverId,
+        totalFuelCost: sql<number>`coalesce(sum(cast(${fuelRecords.totalCost} as numeric)), 0)`.mapWith(Number),
+        totalFuelLiters: sql<number>`coalesce(sum(cast(${fuelRecords.liters} as numeric)), 0)`.mapWith(Number),
+      })
+      .from(fuelRecords)
+      .where(fuelConditions.length > 0 ? and(...fuelConditions) : undefined)
+      .groupBy(fuelRecords.driverId);
+
+    const allDriverIds = new Set<number>();
+    const tripMap = new Map<number, { totalTrips: number; totalEarnings: number }>();
+    const fuelMap = new Map<number, { totalFuelCost: number; totalFuelLiters: number }>();
+
+    for (const row of tripData) {
+      allDriverIds.add(row.driverId);
+      tripMap.set(row.driverId, { totalTrips: row.totalTrips, totalEarnings: row.totalEarnings });
+    }
+    for (const row of fuelData) {
+      allDriverIds.add(row.driverId);
+      fuelMap.set(row.driverId, { totalFuelCost: row.totalFuelCost, totalFuelLiters: row.totalFuelLiters });
+    }
+
+    const driverNames = new Map<number, string>();
+    if (allDriverIds.size > 0) {
+      const driverRows = await db.select({ id: drivers.id, fullName: drivers.fullName }).from(drivers);
+      for (const d of driverRows) {
+        driverNames.set(d.id, d.fullName);
+      }
+    }
+
+    const driverResults: Array<{
+      driverId: number;
+      driverName: string;
+      totalTrips: number;
+      totalEarnings: number;
+      totalFuelCost: number;
+      totalFuelLiters: number;
+      netProfit: number;
+    }> = [];
+
+    let totalTrips = 0;
+    let totalEarnings = 0;
+    let totalFuelCost = 0;
+    let totalFuelLiters = 0;
+
+    for (const did of allDriverIds) {
+      const t = tripMap.get(did) ?? { totalTrips: 0, totalEarnings: 0 };
+      const f = fuelMap.get(did) ?? { totalFuelCost: 0, totalFuelLiters: 0 };
+      const netProfit = t.totalEarnings - f.totalFuelCost;
+
+      driverResults.push({
+        driverId: did,
+        driverName: driverNames.get(did) ?? "Unknown",
+        totalTrips: t.totalTrips,
+        totalEarnings: t.totalEarnings,
+        totalFuelCost: f.totalFuelCost,
+        totalFuelLiters: f.totalFuelLiters,
+        netProfit,
+      });
+
+      totalTrips += t.totalTrips;
+      totalEarnings += t.totalEarnings;
+      totalFuelCost += f.totalFuelCost;
+      totalFuelLiters += f.totalFuelLiters;
+    }
+
+    return {
+      drivers: driverResults,
+      totals: {
+        totalTrips,
+        totalEarnings,
+        totalFuelCost,
+        totalFuelLiters,
+        netProfit: totalEarnings - totalFuelCost,
+      },
+    };
   }
 
   async seedIfEmpty(): Promise<void> {

@@ -16,6 +16,9 @@ import AdminNotifications from "@/pages/admin/AdminNotifications";
 import AdminDrivers from "@/pages/admin/AdminDrivers";
 import AdminRoles from "@/pages/admin/AdminRoles";
 import AdminActivityLog from "@/pages/admin/AdminActivityLog";
+import AdminVehicles from "@/pages/admin/AdminVehicles";
+import AdminTripApprovals from "@/pages/admin/AdminTripApprovals";
+import AdminExpenseReport from "@/pages/admin/AdminExpenseReport";
 
 import DriverLogin from "@/pages/driver/DriverLogin";
 import DriverDashboard from "@/pages/driver/DriverDashboard";
@@ -40,6 +43,9 @@ function Router() {
       <Route path="/admin/drivers" component={AdminDrivers} />
       <Route path="/admin/roles" component={AdminRoles} />
       <Route path="/admin/activity" component={AdminActivityLog} />
+      <Route path="/admin/vehicles" component={AdminVehicles} />
+      <Route path="/admin/trips" component={AdminTripApprovals} />
+      <Route path="/admin/expenses" component={AdminExpenseReport} />
 
       {/* Driver (Mobile RTL) */}
       <Route path="/driver/login" component={DriverLogin} />

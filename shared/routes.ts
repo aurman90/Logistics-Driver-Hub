@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   insertTripSchema,
   insertFuelRecordSchema,
+  insertVehicleSchema,
   insertMessageTemplateSchema,
   messageTemplates,
   messageLogs,
@@ -10,6 +11,7 @@ import {
   notifications,
   activityLogs,
   fuelRecords,
+  vehicles,
 } from "./schema";
 import { users } from "./models/auth";
 
@@ -112,7 +114,7 @@ export const api = {
       create: {
         method: "POST" as const,
         path: "/api/driver/trips" as const,
-        input: insertTripSchema.extend({
+        input: insertTripSchema.omit({ status: true, reviewedBy: true, reviewedAt: true }).extend({
           fareAmount: z.coerce.number().int().min(0).default(0),
         }),
         responses: {
@@ -349,6 +351,115 @@ export const api = {
           .optional(),
         responses: {
           200: z.array(z.custom<typeof activityLogs.$inferSelect>()),
+          401: errorSchemas.unauthorized,
+        },
+      },
+    },
+
+    vehicles: {
+      list: {
+        method: "GET" as const,
+        path: "/api/admin/vehicles" as const,
+        responses: {
+          200: z.array(z.custom<typeof vehicles.$inferSelect>()),
+          401: errorSchemas.unauthorized,
+        },
+      },
+      create: {
+        method: "POST" as const,
+        path: "/api/admin/vehicles" as const,
+        input: insertVehicleSchema.omit({ isActive: true }).extend({
+          plateNumber: z.string().min(2).max(32),
+          type: z.string().min(2).max(64),
+          model: z.string().max(64).optional(),
+          year: z.coerce.number().int().min(1990).max(2030).optional(),
+          driverId: z.coerce.number().int().nullable().optional(),
+        }),
+        responses: {
+          201: z.custom<typeof vehicles.$inferSelect>(),
+          400: errorSchemas.validation,
+          401: errorSchemas.unauthorized,
+        },
+      },
+      update: {
+        method: "PATCH" as const,
+        path: "/api/admin/vehicles/:id" as const,
+        input: z.object({
+          plateNumber: z.string().min(2).max(32).optional(),
+          type: z.string().min(2).max(64).optional(),
+          model: z.string().max(64).optional(),
+          year: z.coerce.number().int().min(1990).max(2030).optional(),
+          driverId: z.coerce.number().int().nullable().optional(),
+          isActive: z.boolean().optional(),
+        }),
+        responses: {
+          200: z.custom<typeof vehicles.$inferSelect>(),
+          400: errorSchemas.validation,
+          401: errorSchemas.unauthorized,
+          404: errorSchemas.notFound,
+        },
+      },
+    },
+
+    tripApprovals: {
+      list: {
+        method: "GET" as const,
+        path: "/api/admin/trips" as const,
+        input: z
+          .object({
+            status: z.enum(["pending", "approved", "rejected"]).optional(),
+            limit: z.coerce.number().int().min(1).max(500).optional(),
+          })
+          .optional(),
+        responses: {
+          200: z.array(z.custom<typeof trips.$inferSelect & { driverName?: string }>()),
+          401: errorSchemas.unauthorized,
+        },
+      },
+      updateStatus: {
+        method: "PATCH" as const,
+        path: "/api/admin/trips/:id/status" as const,
+        input: z.object({
+          status: z.enum(["approved", "rejected"]),
+        }),
+        responses: {
+          200: z.custom<typeof trips.$inferSelect>(),
+          401: errorSchemas.unauthorized,
+          404: errorSchemas.notFound,
+        },
+      },
+    },
+
+    expenseReport: {
+      get: {
+        method: "GET" as const,
+        path: "/api/admin/expense-report" as const,
+        input: z
+          .object({
+            fromDate: z.string().optional(),
+            toDate: z.string().optional(),
+            driverId: z.coerce.number().int().optional(),
+          })
+          .optional(),
+        responses: {
+          200: z.object({
+            drivers: z.array(z.object({
+              driverId: z.number(),
+              driverName: z.string(),
+              totalTrips: z.number(),
+              totalEarnings: z.number(),
+              totalFuelCost: z.number(),
+              totalFuelLiters: z.number(),
+              netProfit: z.number(),
+            })),
+            totals: z.object({
+              totalTrips: z.number(),
+              totalEarnings: z.number(),
+              totalFuelCost: z.number(),
+              totalFuelLiters: z.number(),
+              netProfit: z.number(),
+            }),
+          }),
           401: errorSchemas.unauthorized,
         },
       },

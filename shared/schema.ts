@@ -72,6 +72,9 @@ export const insertDriverSchema = createInsertSchema(drivers).omit({
 });
 export type InsertDriver = z.infer<typeof insertDriverSchema>;
 
+export const tripStatuses = ["pending", "approved", "rejected"] as const;
+export type TripStatus = (typeof tripStatuses)[number];
+
 export const trips = pgTable(
   "trips",
   {
@@ -80,10 +83,8 @@ export const trips = pgTable(
       .notNull()
       .references(() => drivers.id, { onDelete: "restrict" }),
 
-    // "invoice number" / "receipt number" used in messages
     invoiceNumber: varchar("invoice_number", { length: 32 }).notNull(),
 
-    // Optional fields that can be extended later
     origin: text("origin"),
     destination: text("destination"),
     customerPhoneNumber: varchar("customer_phone_number", { length: 32 }),
@@ -92,12 +93,17 @@ export const trips = pgTable(
     weightTons: text("weight_tons"),
     purchaseOrder: varchar("purchase_order", { length: 64 }),
 
+    status: varchar("status", { length: 16 }).notNull().default("pending"),
+    reviewedBy: varchar("reviewed_by", { length: 255 }),
+    reviewedAt: timestamp("reviewed_at"),
+
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (table) => [
     uniqueIndex("trips_invoice_unique").on(table.invoiceNumber),
     index("trips_driver_id_idx").on(table.driverId),
     index("trips_created_at_idx").on(table.createdAt),
+    index("trips_status_idx").on(table.status),
   ],
 );
 
@@ -198,6 +204,35 @@ export const notifications = pgTable(
 );
 
 export type Notification = typeof notifications.$inferSelect;
+
+// ============================================
+// VEHICLES — Vehicle management
+// ============================================
+
+export const vehicles = pgTable(
+  "vehicles",
+  {
+    id: serial("id").primaryKey(),
+    plateNumber: varchar("plate_number", { length: 32 }).notNull(),
+    type: varchar("type", { length: 64 }).notNull(),
+    model: varchar("model", { length: 64 }),
+    year: integer("year"),
+    driverId: integer("driver_id").references(() => drivers.id, { onDelete: "set null" }),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("vehicles_plate_unique").on(table.plateNumber),
+    index("vehicles_driver_id_idx").on(table.driverId),
+  ],
+);
+
+export type Vehicle = typeof vehicles.$inferSelect;
+export const insertVehicleSchema = createInsertSchema(vehicles).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertVehicle = z.infer<typeof insertVehicleSchema>;
 
 // ============================================
 // FUEL RECORDS — Driver fuel tracking

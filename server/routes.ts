@@ -19,9 +19,9 @@ function getDriverIdFromReq(req: any): number | undefined {
 }
 
 const ROLE_PERMISSIONS: Record<string, string[]> = {
-  super_admin: ["manage_roles", "manage_drivers", "manage_templates", "view_logs", "view_activity", "view_notifications", "view_earnings"],
-  supervisor: ["manage_drivers", "manage_templates", "view_logs", "view_activity", "view_notifications", "view_earnings"],
-  accountant: ["view_logs", "view_activity", "view_notifications", "view_earnings"],
+  super_admin: ["manage_roles", "manage_drivers", "manage_templates", "view_logs", "view_activity", "view_notifications", "view_earnings", "manage_vehicles", "approve_trips", "view_reports"],
+  supervisor: ["manage_drivers", "manage_templates", "view_logs", "view_activity", "view_notifications", "view_earnings", "approve_trips", "view_reports"],
+  accountant: ["view_logs", "view_activity", "view_notifications", "view_earnings", "view_reports"],
 };
 
 function hasPermission(role: string | null | undefined, permission: string): boolean {
@@ -213,7 +213,12 @@ export async function registerRoutes(
       const driverId = getDriverIdFromReq(req)!;
       const input = api.driver.trips.create.input.parse(req.body);
 
-      const created = await storage.createTripForDriver(driverId, input);
+      const created = await storage.createTripForDriver(driverId, {
+        ...input,
+        status: "pending",
+        reviewedBy: undefined,
+        reviewedAt: undefined,
+      } as any);
       const driver = await storage.getDriverById(driverId);
 
       if (driver) {
@@ -459,6 +464,81 @@ export async function registerRoutes(
     const limit = input?.limit ?? 100;
     const list = await storage.listActivityLogs(limit);
     res.json(list);
+  });
+
+  // ADMIN VEHICLES
+  app.get(api.admin.vehicles.list.path, requireAdmin, requirePermission("manage_vehicles"), async (_req, res) => {
+    const list = await storage.listVehicles();
+    res.json(list);
+  });
+
+  app.post(api.admin.vehicles.create.path, requireAdmin, requirePermission("manage_vehicles"), async (req: any, res) => {
+    try {
+      const input = api.admin.vehicles.create.input.parse(req.body);
+      const vehicle = await storage.createVehicle(input);
+      const admin = getAdminInfo(req);
+      await logActivity("admin", admin.id, admin.name, "create_vehicle", "vehicle", String(vehicle.id), `لوحة: ${vehicle.plateNumber}`);
+      res.status(201).json(vehicle);
+    } catch (err: any) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join(".") });
+      }
+      if (err?.code === "23505") {
+        return res.status(400).json({ message: "رقم اللوحة مسجل مسبقاً" });
+      }
+      throw err;
+    }
+  });
+
+  app.patch(api.admin.vehicles.update.path, requireAdmin, requirePermission("manage_vehicles"), async (req: any, res) => {
+    try {
+      const id = Number(req.params.id);
+      const input = api.admin.vehicles.update.input.parse(req.body);
+      const updated = await storage.updateVehicle(id, input);
+      if (!updated) return res.status(404).json({ message: "Not found" });
+      const admin = getAdminInfo(req);
+      await logActivity("admin", admin.id, admin.name, "update_vehicle", "vehicle", String(id), JSON.stringify(input));
+      res.json(updated);
+    } catch (err: any) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join(".") });
+      }
+      if (err?.code === "23505") {
+        return res.status(400).json({ message: "رقم اللوحة مسجل مسبقاً" });
+      }
+      throw err;
+    }
+  });
+
+  // ADMIN TRIP APPROVALS
+  app.get(api.admin.tripApprovals.list.path, requireAdmin, requirePermission("approve_trips"), async (req, res) => {
+    const input = api.admin.tripApprovals.list.input?.parse(req.query);
+    const list = await storage.listAllTrips(input?.status, input?.limit);
+    res.json(list);
+  });
+
+  app.patch(api.admin.tripApprovals.updateStatus.path, requireAdmin, requirePermission("approve_trips"), async (req: any, res) => {
+    try {
+      const id = Number(req.params.id);
+      const input = api.admin.tripApprovals.updateStatus.input.parse(req.body);
+      const admin = getAdminInfo(req);
+      const updated = await storage.updateTripStatus(id, input.status, admin.name);
+      if (!updated) return res.status(404).json({ message: "Not found" });
+      await logActivity("admin", admin.id, admin.name, "update_trip_status", "trip", String(id), `الحالة → ${input.status}`);
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join(".") });
+      }
+      throw err;
+    }
+  });
+
+  // ADMIN EXPENSE REPORT
+  app.get(api.admin.expenseReport.get.path, requireAdmin, requirePermission("view_reports"), async (req, res) => {
+    const input = api.admin.expenseReport.get.input?.parse(req.query);
+    const report = await storage.getExpenseReport(input?.fromDate, input?.toDate, input?.driverId);
+    res.json(report);
   });
 
   return httpServer;
