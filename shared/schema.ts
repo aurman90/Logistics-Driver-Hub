@@ -330,4 +330,8 @@ export type VerifyOtpResponse = {
 export type TemplateVariables = {
   invoiceNumber: string;
   driverName: string;
+  liters?: string;
+  pricePerLiter?: string;
+  totalCost?: string;
+  kilometers?: string;
 };

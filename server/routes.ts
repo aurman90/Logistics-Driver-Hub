@@ -8,7 +8,7 @@ import type { AdminRole } from "@shared/models/auth";
 import { storage } from "./storage";
 import { registerAuthRoutes, setupAuth } from "./replit_integrations/auth";
 
-import { sendTripSavedMessages } from "./services/whatsapp";
+import { sendTripSavedMessages, sendFuelRecordMessages } from "./services/whatsapp";
 import { notifyNewTrip } from "./services/notifications";
 import { sendSms, sendWhatsApp, sendVerifyOtp, checkVerifyOtp, isVerifyConfigured } from "./services/twilio";
 
@@ -262,6 +262,17 @@ export async function registerRoutes(
       const driverId = getDriverIdFromReq(req)!;
       const input = api.driver.fuel.create.input.parse(req.body);
       const created = await storage.createFuelRecord(driverId, input);
+
+      const driver = await storage.getDriverById(driverId);
+      if (driver) {
+        await sendFuelRecordMessages({
+          fuelRecord: created,
+          driver,
+          adminPhoneNumber: process.env.ADMIN_PHONE_NUMBER,
+        });
+        await logActivity("driver", String(driverId), driver.fullName, "create_fuel", "fuel", String(created.id), `وقود: ${created.liters} لتر`);
+      }
+
       res.status(201).json(created);
     } catch (err) {
       if (err instanceof z.ZodError) {

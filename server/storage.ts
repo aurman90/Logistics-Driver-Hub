@@ -391,8 +391,37 @@ export class DatabaseStorage implements IStorage {
             enabled: true,
             body: "تم شحن الطلب — رقم الفاتورة: {{invoiceNumber}}",
           },
+          {
+            key: "driver_fuel_saved",
+            enabled: true,
+            body: "تم تسجيل تعبئة وقود: {{liters}} لتر بسعر {{pricePerLiter}} — الإجمالي: {{totalCost}}",
+          },
+          {
+            key: "admin_fuel_saved",
+            enabled: true,
+            body: "تعبئة وقود جديدة بواسطة {{driverName}}: {{liters}} لتر — الإجمالي: {{totalCost}}",
+          },
         ])
         .returning();
+    } else {
+      const existingKeys = await db.select({ key: messageTemplates.key }).from(messageTemplates);
+      const keySet = new Set(existingKeys.map((r) => r.key));
+      const fuelTemplates = [
+        {
+          key: "driver_fuel_saved",
+          enabled: true,
+          body: "تم تسجيل تعبئة وقود: {{liters}} لتر بسعر {{pricePerLiter}} — الإجمالي: {{totalCost}}",
+        },
+        {
+          key: "admin_fuel_saved",
+          enabled: true,
+          body: "تعبئة وقود جديدة بواسطة {{driverName}}: {{liters}} لتر — الإجمالي: {{totalCost}}",
+        },
+      ].filter((t) => !keySet.has(t.key));
+
+      if (fuelTemplates.length > 0) {
+        await db.insert(messageTemplates).values(fuelTemplates).returning();
+      }
     }
 
     const existingNotifications = await db
