@@ -3,6 +3,7 @@ import { Link, useLocation } from "wouter";
 import {
   Activity,
   Bell,
+  Fuel,
   Home,
   LayoutDashboard,
   LogOut,
@@ -273,6 +274,7 @@ function DriverBottomNav() {
     { href: "/driver", label: t("home"), icon: Home, testId: "bottomnav-home" },
     { href: "/driver/trips/new", label: t("newTrip"), icon: Plus, testId: "bottomnav-new-trip" },
     { href: "/driver/trips", label: t("trips"), icon: LayoutDashboard, testId: "bottomnav-trips" },
+    { href: "/driver/fuel", label: t("fuel"), icon: Fuel, testId: "bottomnav-fuel" },
     { href: "/driver/earnings", label: t("earnings"), icon: Wallet, testId: "bottomnav-earnings" },
   ];
 

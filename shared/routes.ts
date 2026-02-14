@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   insertTripSchema,
+  insertFuelRecordSchema,
   insertMessageTemplateSchema,
   messageTemplates,
   messageLogs,
@@ -8,6 +9,7 @@ import {
   drivers,
   notifications,
   activityLogs,
+  fuelRecords,
 } from "./schema";
 import { users } from "./models/auth";
 
@@ -135,6 +137,32 @@ export const api = {
             fromDate: z.string().optional(),
             toDate: z.string().optional(),
           }),
+          401: errorSchemas.unauthorized,
+        },
+      },
+    },
+
+    fuel: {
+      listMine: {
+        method: "GET" as const,
+        path: "/api/driver/fuel" as const,
+        input: z
+          .object({
+            limit: z.coerce.number().int().min(1).max(200).optional(),
+          })
+          .optional(),
+        responses: {
+          200: z.array(z.custom<typeof fuelRecords.$inferSelect>()),
+          401: errorSchemas.unauthorized,
+        },
+      },
+      create: {
+        method: "POST" as const,
+        path: "/api/driver/fuel" as const,
+        input: insertFuelRecordSchema.omit({ driverId: true, totalCost: true }),
+        responses: {
+          201: z.custom<typeof fuelRecords.$inferSelect>(),
+          400: errorSchemas.validation,
           401: errorSchemas.unauthorized,
         },
       },

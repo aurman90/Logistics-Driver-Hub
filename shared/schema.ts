@@ -200,6 +200,36 @@ export const notifications = pgTable(
 export type Notification = typeof notifications.$inferSelect;
 
 // ============================================
+// FUEL RECORDS — Driver fuel tracking
+// ============================================
+
+export const fuelRecords = pgTable(
+  "fuel_records",
+  {
+    id: serial("id").primaryKey(),
+    driverId: integer("driver_id")
+      .notNull()
+      .references(() => drivers.id, { onDelete: "restrict" }),
+    liters: text("liters").notNull(),
+    pricePerLiter: text("price_per_liter").notNull(),
+    kilometers: text("kilometers").notNull(),
+    totalCost: text("total_cost"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("fuel_records_driver_id_idx").on(table.driverId),
+    index("fuel_records_created_at_idx").on(table.createdAt),
+  ],
+);
+
+export type FuelRecord = typeof fuelRecords.$inferSelect;
+export const insertFuelRecordSchema = createInsertSchema(fuelRecords).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertFuelRecord = z.infer<typeof insertFuelRecordSchema>;
+
+// ============================================
 // DRIVER SESSIONS — Database-backed session for drivers
 // ============================================
 

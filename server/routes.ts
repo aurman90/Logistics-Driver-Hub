@@ -247,6 +247,34 @@ export async function registerRoutes(
   });
 
   // --------------------------------------------
+  // DRIVER FUEL RECORDS
+  // --------------------------------------------
+  app.get(api.driver.fuel.listMine.path, requireDriver, async (req: any, res) => {
+    const driverId = getDriverIdFromReq(req)!;
+    const input = api.driver.fuel.listMine.input?.parse(req.query);
+    const limit = input?.limit ?? 50;
+    const list = await storage.listFuelRecordsForDriver(driverId, limit);
+    res.json(list);
+  });
+
+  app.post(api.driver.fuel.create.path, requireDriver, async (req: any, res) => {
+    try {
+      const driverId = getDriverIdFromReq(req)!;
+      const input = api.driver.fuel.create.input.parse(req.body);
+      const created = await storage.createFuelRecord(driverId, input);
+      res.status(201).json(created);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join("."),
+        });
+      }
+      throw err;
+    }
+  });
+
+  // --------------------------------------------
   // DRIVER NOTIFICATIONS
   // --------------------------------------------
   app.get(api.driver.notifications.listMine.path, requireDriver, async (req: any, res) => {

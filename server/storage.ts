@@ -3,6 +3,7 @@ import {
   activityLogs,
   drivers,
   driverSessions,
+  fuelRecords,
   messageLogs,
   messageTemplates,
   notifications,
@@ -11,8 +12,10 @@ import {
   type Driver,
   type DriverSession,
   type EarningsSummaryResponse,
+  type FuelRecord,
   type InsertActivityLog,
   type InsertDriver,
+  type InsertFuelRecord,
   type InsertTrip,
   type MessageLog,
   type MessageTemplate,
@@ -33,6 +36,10 @@ export interface IStorage {
   listTripsForDriver(driverId: number, limit: number, cursor?: number): Promise<Trip[]>;
   createTripForDriver(driverId: number, input: InsertTrip): Promise<Trip>;
   getEarningsSummary(driverId: number, fromDate?: string, toDate?: string): Promise<EarningsSummaryResponse>;
+
+  // Fuel records
+  listFuelRecordsForDriver(driverId: number, limit: number): Promise<FuelRecord[]>;
+  createFuelRecord(driverId: number, input: Omit<InsertFuelRecord, "driverId">): Promise<FuelRecord>;
 
   // Message templates + logs
   listMessageTemplates(): Promise<MessageTemplate[]>;
@@ -113,6 +120,32 @@ export class DatabaseStorage implements IStorage {
       .values({
         ...input,
         driverId,
+      })
+      .returning();
+
+    return created;
+  }
+
+  async listFuelRecordsForDriver(driverId: number, limit: number): Promise<FuelRecord[]> {
+    return db
+      .select()
+      .from(fuelRecords)
+      .where(eq(fuelRecords.driverId, driverId))
+      .orderBy(desc(fuelRecords.createdAt), desc(fuelRecords.id))
+      .limit(limit);
+  }
+
+  async createFuelRecord(driverId: number, input: Omit<InsertFuelRecord, "driverId">): Promise<FuelRecord> {
+    const liters = parseFloat(input.liters) || 0;
+    const price = parseFloat(input.pricePerLiter) || 0;
+    const totalCost = (liters * price).toFixed(2);
+
+    const [created] = await db
+      .insert(fuelRecords)
+      .values({
+        ...input,
+        driverId,
+        totalCost,
       })
       .returning();
 

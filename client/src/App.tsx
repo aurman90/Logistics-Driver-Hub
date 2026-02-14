@@ -23,6 +23,7 @@ import DriverTripNew from "@/pages/driver/DriverTripNew";
 import DriverTrips from "@/pages/driver/DriverTrips";
 import DriverEarnings from "@/pages/driver/DriverEarnings";
 import DriverNotifications from "@/pages/driver/DriverNotifications";
+import DriverFuel from "@/pages/driver/DriverFuel";
 
 function Router() {
   return (
@@ -46,6 +47,7 @@ function Router() {
       <Route path="/driver/trips/new" component={DriverTripNew} />
       <Route path="/driver/trips" component={DriverTrips} />
       <Route path="/driver/earnings" component={DriverEarnings} />
+      <Route path="/driver/fuel" component={DriverFuel} />
       <Route path="/driver/notifications" component={DriverNotifications} />
 
       {/* Fallback */}

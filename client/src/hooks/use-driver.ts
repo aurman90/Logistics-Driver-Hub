@@ -133,6 +133,57 @@ export function useUnreadCount() {
   });
 }
 
+export function useDriverFuelRecords(params?: z.infer<typeof api.driver.fuel.listMine.input>) {
+  const queryKey = [api.driver.fuel.listMine.path, params ?? {}] as const;
+  return useQuery({
+    queryKey,
+    queryFn: async () => {
+      const sp = new URLSearchParams();
+      if (params?.limit != null) sp.set("limit", String(params.limit));
+      const url = sp.toString()
+        ? `${api.driver.fuel.listMine.path}?${sp.toString()}`
+        : api.driver.fuel.listMine.path;
+
+      const res = await fetch(url, { credentials: "include" });
+      if (res.status === 401) throw new Error("401: Unauthorized");
+      if (!res.ok) throw new Error("Failed to fetch fuel records");
+      return parseWithLogging(api.driver.fuel.listMine.responses[200], await res.json(), "driver.fuel.listMine.200");
+    },
+  });
+}
+
+export function useCreateFuelRecord() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: z.infer<typeof api.driver.fuel.create.input>) => {
+      const validated = api.driver.fuel.create.input.parse(input);
+      const res = await fetch(api.driver.fuel.create.path, {
+        method: api.driver.fuel.create.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(validated),
+        credentials: "include",
+      });
+
+      if (!res.ok) {
+        if (res.status === 400) {
+          const err = parseWithLogging(api.driver.fuel.create.responses[400], await res.json(), "driver.fuel.create.400");
+          throw new Error(err.message);
+        }
+        if (res.status === 401) {
+          const err = parseWithLogging(api.driver.fuel.create.responses[401], await res.json(), "driver.fuel.create.401");
+          throw new Error(err.message);
+        }
+        throw new Error("Failed to create fuel record");
+      }
+
+      return parseWithLogging(api.driver.fuel.create.responses[201], await res.json(), "driver.fuel.create.201");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.driver.fuel.listMine.path] });
+    },
+  });
+}
+
 export function useMarkNotificationRead() {
   const queryClient = useQueryClient();
   return useMutation({
