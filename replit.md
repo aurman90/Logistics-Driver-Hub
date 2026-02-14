@@ -4,6 +4,7 @@
 Hemays is an Arabic-first logistics management system for drivers and administrators. It supports driver mobile login via real SMS OTP, trip management, WhatsApp/SMS automated notifications, and a smart notification engine.
 
 ## Recent Changes
+- 2026-02-14: Added PWA support — manifest.json (Arabic RTL, standalone), service worker with network-first caching and offline SPA fallback, app icons (192/512), Apple/Android meta tags, SW registration in main.tsx.
 - 2026-02-14: Added dark mode toggle (Sun/Moon icon) across all pages — admin header, driver top bar, login page. Uses localStorage persistence with system preference detection. No flash on page load.
 - 2026-02-14: Added Excel/CSV export for expense reports and trip approvals. Pure client-side XML-based Excel export (no dependencies). Arabic column headers with UTF-8 BOM for proper encoding.
 - 2026-02-14: Added vehicle management (vehicles table, CRUD admin page, driver assignment).

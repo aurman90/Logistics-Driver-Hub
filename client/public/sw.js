@@ -1,10 +1,6 @@
 const CACHE_NAME = "hemays-v1";
-const PRECACHE_URLS = ["/driver", "/driver/login"];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS))
-  );
   self.skipWaiting();
 });
 
@@ -27,6 +23,10 @@ self.addEventListener("fetch", (event) => {
 
   if (url.pathname.startsWith("/api/")) return;
 
+  const isNavigationRequest =
+    request.mode === "navigate" ||
+    request.headers.get("accept")?.includes("text/html");
+
   event.respondWith(
     fetch(request)
       .then((response) => {
@@ -36,6 +36,11 @@ self.addEventListener("fetch", (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(request).then((cached) => cached || caches.match("/driver")))
+      .catch(() => {
+        if (isNavigationRequest) {
+          return caches.match("/driver") || caches.match("/driver/login") || new Response("Offline", { status: 503 });
+        }
+        return caches.match(request) || new Response("Offline", { status: 503 });
+      })
   );
 });
