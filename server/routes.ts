@@ -3,6 +3,13 @@ import type { Server } from "http";
 import { z } from "zod";
 import { randomUUID } from "crypto";
 
+declare module "express-session" {
+  interface SessionData {
+    driverOtpPhoneNumber?: string;
+    driverOtpCode?: string;
+  }
+}
+
 import { api } from "@shared/routes";
 import type { AdminRole } from "@shared/models/auth";
 import { storage } from "./storage";

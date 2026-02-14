@@ -186,7 +186,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getEarningsSummary(driverId: number, fromDate?: string, toDate?: string): Promise<EarningsSummaryResponse> {
-    const conditions = [eq(trips.driverId, driverId)];
+    const conditions = [eq(trips.driverId, driverId), eq(trips.status, "approved")];
 
     if (fromDate) {
       conditions.push(sql`${trips.createdAt} >= ${new Date(fromDate)}` as any);
@@ -506,7 +506,7 @@ export class DatabaseStorage implements IStorage {
     let totalFuelCost = 0;
     let totalFuelLiters = 0;
 
-    for (const did of allDriverIds) {
+    for (const did of Array.from(allDriverIds)) {
       const t = tripMap.get(did) ?? { totalTrips: 0, totalEarnings: 0 };
       const f = fuelMap.get(did) ?? { totalFuelCost: 0, totalFuelLiters: 0 };
       const netProfit = t.totalEarnings - f.totalFuelCost;

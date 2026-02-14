@@ -312,7 +312,7 @@ function DriverBottomNav() {
   return (
     <div className="fixed inset-x-0 bottom-0 z-50 bg-card/95 backdrop-blur-md border-t border-border safe-area-bottom">
       <div className="mx-auto max-w-md">
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-6">
           {items.map((it) => {
             const active = location === it.href;
             const Icon = it.icon;

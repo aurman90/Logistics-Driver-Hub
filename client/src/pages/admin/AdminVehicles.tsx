@@ -110,7 +110,7 @@ function VehicleForm({
       type: values.type,
       model: values.model || undefined,
       year: values.year ? parseInt(values.year, 10) : undefined,
-      driverId: values.driverId ? parseInt(values.driverId, 10) : null,
+      driverId: values.driverId && values.driverId !== "none" ? parseInt(values.driverId, 10) : null,
       isActive: values.isActive,
     };
 
