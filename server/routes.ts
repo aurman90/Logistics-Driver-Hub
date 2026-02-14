@@ -65,7 +65,7 @@ export async function registerRoutes(
   await storage.seedIfEmpty();
 
   // --------------------------------------------
-  // DRIVER OTP (VIA TWILIO VERIFY API — WHATSAPP WITH SMS FALLBACK)
+  // DRIVER OTP (VIA TWILIO VERIFY API — SMS PRIMARY, WHATSAPP FALLBACK)
   // --------------------------------------------
   app.post(api.driver.requestOtp.path, async (req, res) => {
     try {
@@ -75,21 +75,24 @@ export async function registerRoutes(
       req.session.driverOtpPhoneNumber = phone;
 
       if (isVerifyConfigured()) {
-        const result = await sendVerifyOtp(phone, "whatsapp");
-        if (result.success) {
-          return res.json({ ok: true });
-        }
-        console.warn("[OTP] Verify WhatsApp failed, trying SMS:", result.error);
         const smsResult = await sendVerifyOtp(phone, "sms");
         if (smsResult.success) {
+          console.log("[OTP] Verify SMS sent successfully to", phone);
           return res.json({ ok: true });
         }
-        console.error("[OTP] Verify failed on both channels:", smsResult.error);
+        console.warn("[OTP] Verify SMS failed, trying WhatsApp:", smsResult.error);
+        const waResult = await sendVerifyOtp(phone, "whatsapp");
+        if (waResult.success) {
+          console.log("[OTP] Verify WhatsApp sent successfully to", phone);
+          return res.json({ ok: true });
+        }
+        console.error("[OTP] Verify failed on both channels:", waResult.error);
         return res.status(400).json({
           message: "تعذر إرسال رمز التحقق. تأكد من صحة رقم الهاتف.",
         });
       }
 
+      console.warn("[OTP] Twilio Verify not configured, falling back to direct messaging");
       const code = String(Math.floor(100000 + Math.random() * 900000));
       req.session.driverOtpCode = code;
       const otpMessage = `رمز التحقق الخاص بك في Hemays: ${code}`;

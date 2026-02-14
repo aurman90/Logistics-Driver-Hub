@@ -103,7 +103,11 @@ export async function checkVerifyOtp(
 }
 
 export function isVerifyConfigured(): boolean {
-  return Boolean(client && verifySid && verifySid.startsWith("VA"));
+  const configured = Boolean(client && verifySid && verifySid.length > 0);
+  if (verifySid && !verifySid.startsWith("VA")) {
+    console.warn(`[Twilio Verify] Service SID "${verifySid.substring(0, 4)}..." does not start with "VA". Attempting to use it anyway.`);
+  }
+  return configured;
 }
 
 export function isTwilioConfigured(): boolean {
