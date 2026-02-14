@@ -4,6 +4,7 @@
 Hemays is an Arabic-first logistics management system for drivers and administrators. It supports driver mobile login via real SMS OTP, trip management, WhatsApp/SMS automated notifications, and a smart notification engine.
 
 ## Recent Changes
+- 2026-02-14: Added WhatsApp/SMS notifications for fuel records (driver_fuel_saved, admin_fuel_saved templates). Refactored whatsapp.ts with shared helpers.
 - 2026-02-14: Added fuel records feature — new DriverFuel page with form (liters, price/liter, km) and list view. fuel_records table, API routes, bottom nav tab.
 - 2026-02-14: Added weight (tons) and purchase order fields to trip registration form.
 - 2026-02-14: Added Arabic/English language toggle for all driver-facing pages. Uses I18nProvider with localStorage persistence. Language toggle in DriverTopBar and login page.
