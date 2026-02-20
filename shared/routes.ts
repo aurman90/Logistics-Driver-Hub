@@ -4,6 +4,8 @@ import {
   insertFuelRecordSchema,
   insertVehicleSchema,
   insertMessageTemplateSchema,
+  insertMaintenanceRecordSchema,
+  insertInventoryItemSchema,
   messageTemplates,
   messageLogs,
   trips,
@@ -12,6 +14,8 @@ import {
   activityLogs,
   fuelRecords,
   vehicles,
+  maintenanceRecords,
+  inventoryItems,
 } from "./schema";
 import { users } from "./models/auth";
 
@@ -462,6 +466,113 @@ export const api = {
             }),
           }),
           401: errorSchemas.unauthorized,
+        },
+      },
+    },
+
+    maintenance: {
+      list: {
+        method: "GET" as const,
+        path: "/api/admin/maintenance" as const,
+        input: z
+          .object({
+            status: z.string().optional(),
+            vehicleId: z.coerce.number().int().optional(),
+            limit: z.coerce.number().int().min(1).max(500).optional(),
+          })
+          .optional(),
+        responses: {
+          200: z.array(z.custom<typeof maintenanceRecords.$inferSelect & { vehiclePlate?: string }>()),
+          401: errorSchemas.unauthorized,
+        },
+      },
+      create: {
+        method: "POST" as const,
+        path: "/api/admin/maintenance" as const,
+        input: insertMaintenanceRecordSchema.extend({
+          vehicleId: z.coerce.number().int().nullable().optional(),
+          cost: z.string().optional(),
+          scheduledDate: z.coerce.date().optional(),
+          completedDate: z.coerce.date().optional(),
+        }),
+        responses: {
+          201: z.custom<typeof maintenanceRecords.$inferSelect>(),
+          400: errorSchemas.validation,
+          401: errorSchemas.unauthorized,
+        },
+      },
+      update: {
+        method: "PATCH" as const,
+        path: "/api/admin/maintenance/:id" as const,
+        input: z.object({
+          title: z.string().min(1).optional(),
+          description: z.string().optional(),
+          type: z.string().optional(),
+          status: z.enum(["scheduled", "in_progress", "completed", "cancelled"]).optional(),
+          cost: z.string().optional(),
+          vehicleId: z.coerce.number().int().nullable().optional(),
+          scheduledDate: z.coerce.date().optional(),
+          completedDate: z.coerce.date().optional(),
+          notes: z.string().optional(),
+        }),
+        responses: {
+          200: z.custom<typeof maintenanceRecords.$inferSelect>(),
+          400: errorSchemas.validation,
+          401: errorSchemas.unauthorized,
+          404: errorSchemas.notFound,
+        },
+      },
+    },
+
+    inventory: {
+      list: {
+        method: "GET" as const,
+        path: "/api/admin/inventory" as const,
+        input: z
+          .object({
+            category: z.string().optional(),
+            limit: z.coerce.number().int().min(1).max(500).optional(),
+          })
+          .optional(),
+        responses: {
+          200: z.array(z.custom<typeof inventoryItems.$inferSelect>()),
+          401: errorSchemas.unauthorized,
+        },
+      },
+      create: {
+        method: "POST" as const,
+        path: "/api/admin/inventory" as const,
+        input: insertInventoryItemSchema.extend({
+          quantity: z.coerce.number().int().min(0).default(0),
+          minQuantity: z.coerce.number().int().min(0).default(0),
+          unitPrice: z.string().optional(),
+        }),
+        responses: {
+          201: z.custom<typeof inventoryItems.$inferSelect>(),
+          400: errorSchemas.validation,
+          401: errorSchemas.unauthorized,
+        },
+      },
+      update: {
+        method: "PATCH" as const,
+        path: "/api/admin/inventory/:id" as const,
+        input: z.object({
+          name: z.string().min(1).optional(),
+          category: z.string().optional(),
+          sku: z.string().optional(),
+          quantity: z.coerce.number().int().min(0).optional(),
+          minQuantity: z.coerce.number().int().min(0).optional(),
+          unit: z.string().optional(),
+          unitPrice: z.string().optional(),
+          location: z.string().optional(),
+          notes: z.string().optional(),
+          isActive: z.boolean().optional(),
+        }),
+        responses: {
+          200: z.custom<typeof inventoryItems.$inferSelect>(),
+          400: errorSchemas.validation,
+          401: errorSchemas.unauthorized,
+          404: errorSchemas.notFound,
         },
       },
     },

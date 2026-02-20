@@ -548,5 +548,83 @@ export async function registerRoutes(
     res.json(report);
   });
 
+  // ADMIN MAINTENANCE
+  app.get(api.admin.maintenance.list.path, requireAdmin, requirePermission("manage_vehicles"), async (req, res) => {
+    const input = api.admin.maintenance.list.input?.parse(req.query);
+    const list = await storage.listMaintenanceRecords(input?.status, input?.vehicleId, input?.limit);
+    res.json(list);
+  });
+
+  app.post(api.admin.maintenance.create.path, requireAdmin, requirePermission("manage_vehicles"), async (req: any, res) => {
+    try {
+      const input = api.admin.maintenance.create.input.parse(req.body);
+      const record = await storage.createMaintenanceRecord(input as any);
+      const admin = getAdminInfo(req);
+      await logActivity("admin", admin.id, admin.name, "create_maintenance", "maintenance", String(record.id), record.title);
+      res.status(201).json(record);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join(".") });
+      }
+      throw err;
+    }
+  });
+
+  app.patch(api.admin.maintenance.update.path, requireAdmin, requirePermission("manage_vehicles"), async (req: any, res) => {
+    try {
+      const id = Number(req.params.id);
+      const input = api.admin.maintenance.update.input.parse(req.body);
+      const updated = await storage.updateMaintenanceRecord(id, input as any);
+      if (!updated) return res.status(404).json({ message: "Not found" });
+      const admin = getAdminInfo(req);
+      await logActivity("admin", admin.id, admin.name, "update_maintenance", "maintenance", String(id), JSON.stringify(input));
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join(".") });
+      }
+      throw err;
+    }
+  });
+
+  // ADMIN INVENTORY
+  app.get(api.admin.inventory.list.path, requireAdmin, requirePermission("manage_vehicles"), async (req, res) => {
+    const input = api.admin.inventory.list.input?.parse(req.query);
+    const list = await storage.listInventoryItems(input?.category, input?.limit);
+    res.json(list);
+  });
+
+  app.post(api.admin.inventory.create.path, requireAdmin, requirePermission("manage_vehicles"), async (req: any, res) => {
+    try {
+      const input = api.admin.inventory.create.input.parse(req.body);
+      const item = await storage.createInventoryItem(input as any);
+      const admin = getAdminInfo(req);
+      await logActivity("admin", admin.id, admin.name, "create_inventory", "inventory", String(item.id), item.name);
+      res.status(201).json(item);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join(".") });
+      }
+      throw err;
+    }
+  });
+
+  app.patch(api.admin.inventory.update.path, requireAdmin, requirePermission("manage_vehicles"), async (req: any, res) => {
+    try {
+      const id = Number(req.params.id);
+      const input = api.admin.inventory.update.input.parse(req.body);
+      const updated = await storage.updateInventoryItem(id, input as any);
+      if (!updated) return res.status(404).json({ message: "Not found" });
+      const admin = getAdminInfo(req);
+      await logActivity("admin", admin.id, admin.name, "update_inventory", "inventory", String(id), JSON.stringify(input));
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join(".") });
+      }
+      throw err;
+    }
+  });
+
   return httpServer;
 }

@@ -9,6 +9,8 @@ import {
   notifications,
   trips,
   vehicles,
+  maintenanceRecords,
+  inventoryItems,
   type ActivityLog,
   type Driver,
   type DriverSession,
@@ -19,6 +21,10 @@ import {
   type InsertFuelRecord,
   type InsertTrip,
   type InsertVehicle,
+  type InsertMaintenanceRecord,
+  type InsertInventoryItem,
+  type MaintenanceRecord,
+  type InventoryItem,
   type MessageLog,
   type MessageTemplate,
   type Notification,
@@ -84,6 +90,16 @@ export interface IStorage {
   // Trip approvals
   listAllTrips(status?: string, limit?: number): Promise<(Trip & { driverName?: string })[]>;
   updateTripStatus(id: number, status: string, reviewedBy: string): Promise<Trip | undefined>;
+
+  // Maintenance records
+  listMaintenanceRecords(status?: string, vehicleId?: number, limit?: number): Promise<(MaintenanceRecord & { vehiclePlate?: string })[]>;
+  createMaintenanceRecord(input: InsertMaintenanceRecord): Promise<MaintenanceRecord>;
+  updateMaintenanceRecord(id: number, updates: Partial<MaintenanceRecord>): Promise<MaintenanceRecord | undefined>;
+
+  // Inventory items
+  listInventoryItems(category?: string, limit?: number): Promise<InventoryItem[]>;
+  createInventoryItem(input: InsertInventoryItem): Promise<InventoryItem>;
+  updateInventoryItem(id: number, updates: Partial<InventoryItem>): Promise<InventoryItem | undefined>;
 
   // Expense report
   getExpenseReport(fromDate?: string, toDate?: string, driverId?: number): Promise<{
@@ -537,6 +553,62 @@ export class DatabaseStorage implements IStorage {
         netProfit: totalEarnings - totalFuelCost,
       },
     };
+  }
+
+  async listMaintenanceRecords(status?: string, vehicleId?: number, limit?: number): Promise<(MaintenanceRecord & { vehiclePlate?: string })[]> {
+    const conditions: any[] = [];
+    if (status) conditions.push(eq(maintenanceRecords.status, status));
+    if (vehicleId) conditions.push(eq(maintenanceRecords.vehicleId, vehicleId));
+
+    const rows = await db
+      .select({
+        record: maintenanceRecords,
+        vehiclePlate: vehicles.plateNumber,
+      })
+      .from(maintenanceRecords)
+      .leftJoin(vehicles, eq(maintenanceRecords.vehicleId, vehicles.id))
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(desc(maintenanceRecords.createdAt), desc(maintenanceRecords.id))
+      .limit(limit ?? 200);
+
+    return rows.map((r) => ({
+      ...r.record,
+      vehiclePlate: r.vehiclePlate ?? undefined,
+    }));
+  }
+
+  async createMaintenanceRecord(input: InsertMaintenanceRecord): Promise<MaintenanceRecord> {
+    const [created] = await db.insert(maintenanceRecords).values(input).returning();
+    return created;
+  }
+
+  async updateMaintenanceRecord(id: number, updates: Partial<MaintenanceRecord>): Promise<MaintenanceRecord | undefined> {
+    const { id: _id, createdAt: _ca, ...safeUpdates } = updates as any;
+    const [updated] = await db.update(maintenanceRecords).set(safeUpdates).where(eq(maintenanceRecords.id, id)).returning();
+    return updated;
+  }
+
+  async listInventoryItems(category?: string, limit?: number): Promise<InventoryItem[]> {
+    const conditions: any[] = [];
+    if (category) conditions.push(eq(inventoryItems.category, category));
+
+    return db
+      .select()
+      .from(inventoryItems)
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(desc(inventoryItems.createdAt), desc(inventoryItems.id))
+      .limit(limit ?? 200);
+  }
+
+  async createInventoryItem(input: InsertInventoryItem): Promise<InventoryItem> {
+    const [created] = await db.insert(inventoryItems).values(input).returning();
+    return created;
+  }
+
+  async updateInventoryItem(id: number, updates: Partial<InventoryItem>): Promise<InventoryItem | undefined> {
+    const { id: _id, createdAt: _ca, ...safeUpdates } = updates as any;
+    const [updated] = await db.update(inventoryItems).set(safeUpdates).where(eq(inventoryItems.id, id)).returning();
+    return updated;
   }
 
   async seedIfEmpty(): Promise<void> {

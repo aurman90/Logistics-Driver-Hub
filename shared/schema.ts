@@ -318,6 +318,75 @@ export type ActivityLog = typeof activityLogs.$inferSelect;
 export type InsertActivityLog = typeof activityLogs.$inferInsert;
 
 // ============================================
+// MAINTENANCE RECORDS — Vehicle maintenance tracking
+// ============================================
+
+export const maintenanceStatuses = ["scheduled", "in_progress", "completed", "cancelled"] as const;
+export type MaintenanceStatus = (typeof maintenanceStatuses)[number];
+
+export const maintenanceRecords = pgTable(
+  "maintenance_records",
+  {
+    id: serial("id").primaryKey(),
+    vehicleId: integer("vehicle_id").references(() => vehicles.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    description: text("description"),
+    type: varchar("type", { length: 64 }).notNull(),
+    status: varchar("status", { length: 32 }).notNull().default("scheduled"),
+    cost: text("cost"),
+    scheduledDate: timestamp("scheduled_date"),
+    completedDate: timestamp("completed_date"),
+    notes: text("notes"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("maintenance_vehicle_idx").on(table.vehicleId),
+    index("maintenance_status_idx").on(table.status),
+    index("maintenance_created_at_idx").on(table.createdAt),
+  ],
+);
+
+export type MaintenanceRecord = typeof maintenanceRecords.$inferSelect;
+export const insertMaintenanceRecordSchema = createInsertSchema(maintenanceRecords).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertMaintenanceRecord = z.infer<typeof insertMaintenanceRecordSchema>;
+
+// ============================================
+// INVENTORY ITEMS — Parts and supplies tracking
+// ============================================
+
+export const inventoryItems = pgTable(
+  "inventory_items",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    category: varchar("category", { length: 64 }).notNull(),
+    sku: varchar("sku", { length: 64 }),
+    quantity: integer("quantity").notNull().default(0),
+    minQuantity: integer("min_quantity").notNull().default(0),
+    unit: varchar("unit", { length: 32 }).notNull().default("قطعة"),
+    unitPrice: text("unit_price"),
+    location: text("location"),
+    notes: text("notes"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("inventory_category_idx").on(table.category),
+    index("inventory_active_idx").on(table.isActive),
+  ],
+);
+
+export type InventoryItem = typeof inventoryItems.$inferSelect;
+export const insertInventoryItemSchema = createInsertSchema(inventoryItems).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertInventoryItem = z.infer<typeof insertInventoryItemSchema>;
+
+// ============================================
 // EXPLICIT API CONTRACT TYPES
 // ============================================
 

@@ -19,6 +19,8 @@ import AdminActivityLog from "@/pages/admin/AdminActivityLog";
 import AdminVehicles from "@/pages/admin/AdminVehicles";
 import AdminTripApprovals from "@/pages/admin/AdminTripApprovals";
 import AdminExpenseReport from "@/pages/admin/AdminExpenseReport";
+import AdminMaintenance from "@/pages/admin/AdminMaintenance";
+import AdminInventory from "@/pages/admin/AdminInventory";
 
 import DriverLogin from "@/pages/driver/DriverLogin";
 import DriverDashboard from "@/pages/driver/DriverDashboard";
@@ -46,6 +48,8 @@ function Router() {
       <Route path="/admin/vehicles" component={AdminVehicles} />
       <Route path="/admin/trips" component={AdminTripApprovals} />
       <Route path="/admin/expenses" component={AdminExpenseReport} />
+      <Route path="/admin/maintenance" component={AdminMaintenance} />
+      <Route path="/admin/inventory" component={AdminInventory} />
 
       {/* Driver (Mobile RTL) */}
       <Route path="/driver/login" component={DriverLogin} />

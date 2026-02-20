@@ -11,13 +11,14 @@ import {
   LogOut,
   MessageSquareText,
   NotebookPen,
+  Package,
   PanelsTopLeft,
   Plus,
   Shield,
   ShieldCheck,
   Truck,
   Users,
-
+  Wrench,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
@@ -133,6 +134,20 @@ export function AppShell({
         icon: <DollarSign className="h-5 w-5" />,
         testId: "nav-admin-expenses",
         permission: "view_reports",
+      },
+      {
+        href: "/admin/maintenance",
+        label: "الصيانة",
+        icon: <Wrench className="h-5 w-5" />,
+        testId: "nav-admin-maintenance",
+        permission: "manage_vehicles",
+      },
+      {
+        href: "/admin/inventory",
+        label: "المخزون",
+        icon: <Package className="h-5 w-5" />,
+        testId: "nav-admin-inventory",
+        permission: "manage_vehicles",
       },
     ],
     [],
