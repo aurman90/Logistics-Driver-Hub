@@ -1,4 +1,4 @@
-const CACHE_NAME = "hemays-v2";
+const CACHE_NAME = "homais-v2";
 const DB_NAME = "hemays_offline";
 const DB_VERSION = 1;
 const STORE_NAME = "pending_trips";

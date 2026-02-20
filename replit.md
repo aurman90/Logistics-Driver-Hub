@@ -1,7 +1,7 @@
-# Hemays Logistics System
+# Homais Logistics System
 
 ## Overview
-Hemays is an Arabic-first logistics management system for drivers and administrators. It supports driver mobile login via real SMS OTP, trip management, WhatsApp/SMS automated notifications, and a smart notification engine.
+Homais is an Arabic-first logistics management system for drivers and administrators. It supports driver mobile login via real SMS OTP, trip management, WhatsApp/SMS automated notifications, and a smart notification engine.
 
 ## Recent Changes
 - 2026-02-20: Added offline trip mode — drivers can save trips without internet (IndexedDB queue), auto-sync on reconnect, offline/sync banners in DriverDashboard/DriverTrips/DriverTripNew, SW background sync.

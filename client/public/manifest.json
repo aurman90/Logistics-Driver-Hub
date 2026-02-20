@@ -1,6 +1,6 @@
 {
-  "name": "هيمايز - نظام اللوجستيات",
-  "short_name": "هيمايز",
+  "name": "Homais - نظام اللوجستيات",
+  "short_name": "Homais",
   "description": "نظام إدارة اللوجستيات للسائقين والمشرفين",
   "start_url": "/driver",
   "display": "standalone",

@@ -80,8 +80,8 @@ export default function DriverLogin() {
           </div>
 
           <div className="mb-8 text-center">
-            <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-primary/10 ring-1 ring-primary/20">
-              <Phone className="h-7 w-7 text-primary" />
+            <div className="mx-auto mb-4">
+              <img src="/logo.png" alt="Homais" className="h-16 w-16 mx-auto rounded-2xl object-contain ring-1 ring-border shadow-sm bg-background" />
             </div>
             <h1 className="text-2xl font-semibold" data-testid="login-title">{t("login")}</h1>
             <p className="mt-2 text-sm text-muted-foreground">

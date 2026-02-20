@@ -12,9 +12,9 @@ export default function Landing() {
             <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
               <div className="max-w-2xl">
                 <div className="inline-flex items-center gap-2 rounded-full bg-secondary/70 px-3 py-1.5 ring-1 ring-border">
-                  <Shield className="h-4 w-4 text-foreground/80" />
+                  <img src="/logo.png" alt="Homais" className="h-4 w-4 rounded object-contain" />
                   <span className="text-xs font-semibold text-foreground/80">
-                    Hemays Logistics — WhatsApp & إشعارات ذكية
+                    Homais Logistics — WhatsApp & إشعارات ذكية
                   </span>
                 </div>
 
@@ -102,7 +102,7 @@ export default function Landing() {
           </div>
 
           <div className="py-8 text-center text-xs text-muted-foreground">
-            © {new Date().getFullYear()} Hemays — واجهة تجريبية جاهزة للتطوير
+            © {new Date().getFullYear()} Homais — واجهة تجريبية جاهزة للتطوير
           </div>
         </div>
       </div>

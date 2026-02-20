@@ -103,7 +103,7 @@ export async function registerRoutes(
       console.warn("[OTP] Twilio Verify not configured, falling back to direct messaging");
       const code = String(Math.floor(100000 + Math.random() * 900000));
       req.session.driverOtpCode = code;
-      const otpMessage = `رمز التحقق الخاص بك في Hemays: ${code}`;
+      const otpMessage = `رمز التحقق الخاص بك في Homais: ${code}`;
 
       const smsResult = await sendSms(phone, otpMessage);
       if (smsResult.success) return res.json({ ok: true });

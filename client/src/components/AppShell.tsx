@@ -162,8 +162,8 @@ export function AppShell({
     return (
       <div className="min-h-dvh app-ambient tap-highlight-none flex items-center justify-center">
         <div className="glass rounded-3xl p-8 text-center max-w-sm mx-4 space-y-4">
-          <div className="grid h-14 w-14 mx-auto place-items-center rounded-2xl bg-gradient-to-br from-primary/18 to-accent/12 ring-1 ring-border">
-            <Shield className="h-7 w-7 text-foreground/80" />
+          <div className="mx-auto">
+            <img src="/logo.png" alt="Homais" className="h-14 w-14 mx-auto rounded-2xl object-contain ring-1 ring-border shadow-sm bg-background" />
           </div>
           <h2 className="text-lg font-semibold">تسجيل الدخول مطلوب</h2>
           <p className="text-sm text-muted-foreground">
@@ -199,10 +199,10 @@ export function AppShell({
             <div className="glass animate-hemays-in rounded-2xl px-4 py-4 sm:px-6 sm:py-5">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="relative grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-primary/18 to-accent/12 ring-1 ring-border shadow-sm">
-                    <Shield className="h-5 w-5 text-foreground/80" />
+                  <div className="relative shrink-0">
+                    <img src="/logo.png" alt="Homais" className="h-11 w-11 rounded-2xl object-contain ring-1 ring-border shadow-sm bg-background" />
                     <span className="pointer-events-none absolute -bottom-2 -left-2 hidden sm:inline-flex rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-accent-foreground shadow-sm">
-                      Hemays
+                      Homais
                     </span>
                   </div>
                   <div className="leading-tight">

@@ -128,7 +128,7 @@ function buildSummaryMessage(data: {
   }
 
   lines.push(``);
-  lines.push(`— نظام Hemays اللوجستي`);
+  lines.push(`— نظام Homais اللوجستي`);
 
   return lines.join("\n");
 }
