@@ -2,8 +2,8 @@ import { AppShell } from "@/components/AppShell";
 import { DriverGate } from "@/components/DriverGate";
 import { DriverTopBar } from "@/components/DriverTopBar";
 import { OfflineSyncBanner } from "@/components/OfflineSyncBanner";
-import { useDriverMe, useDriverTrips, useUnreadCount } from "@/hooks/use-driver";
-import { MapPinned, Plus } from "lucide-react";
+import { useDriverMe, useDriverTrips, useEarningsSummary, useUnreadCount } from "@/hooks/use-driver";
+import { MapPinned, Plus, DollarSign } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Link } from "wouter";
 import { useI18n, useT } from "@/lib/i18n";
@@ -24,6 +24,7 @@ function DriverDashboardInner() {
   const { data: me } = useDriverMe();
   const { data: unread } = useUnreadCount();
   const { data: trips, isLoading: tLoading } = useDriverTrips({ limit: 5 });
+  const { data: earnings, isLoading: eLoading } = useEarningsSummary();
 
   const driverName = me?.fullName ?? t("driver");
 
@@ -50,15 +51,26 @@ function DriverDashboardInner() {
         </div>
       </Link>
 
-      <Card className="rounded-xl p-4" data-testid="driver-metric-trips">
-        <div className="flex items-center gap-2 text-muted-foreground">
-          <MapPinned className="h-4 w-4" />
-          <span className="text-xs">{t("trips")}</span>
-        </div>
-        <div className="mt-2 text-2xl font-semibold ltr-numbers">
-          {tLoading ? "..." : (trips ?? []).length}
-        </div>
-      </Card>
+      <div className="grid grid-cols-2 gap-3">
+        <Card className="rounded-xl p-4" data-testid="driver-metric-trips">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <MapPinned className="h-4 w-4" />
+            <span className="text-xs">{t("trips")}</span>
+          </div>
+          <div className="mt-2 text-2xl font-semibold ltr-numbers">
+            {eLoading ? "..." : (earnings?.totalTrips ?? 0)}
+          </div>
+        </Card>
+        <Card className="rounded-xl p-4" data-testid="driver-metric-earnings">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <DollarSign className="h-4 w-4" />
+            <span className="text-xs">{t("earnings")}</span>
+          </div>
+          <div className="mt-2 text-2xl font-semibold ltr-numbers">
+            {eLoading ? "..." : (earnings?.totalEarnings ?? 0)} <span className="text-xs text-muted-foreground">{t("currency")}</span>
+          </div>
+        </Card>
+      </div>
 
       <div>
         <div className="mb-3 flex items-center justify-between gap-2">

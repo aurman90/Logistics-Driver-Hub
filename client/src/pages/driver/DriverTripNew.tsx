@@ -73,6 +73,8 @@ function DriverTripNewInner() {
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState("");
   const [weightTons, setWeightTons] = useState("");
+  const [fareAmount, setFareAmount] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
   const [purchaseOrder, setPurchaseOrder] = useState("");
   const [dateMode, setDateMode] = useState<"now" | "custom">("now");
   const [customDate, setCustomDate] = useState("");
@@ -111,7 +113,8 @@ function DriverTripNewInner() {
       destination: destination || undefined,
       weightTons: weightTons.trim() || undefined,
       purchaseOrder: purchaseOrder.trim() || undefined,
-      fareAmount: 0,
+      fareAmount: parseFloat(fareAmount) || 0,
+      customerPhoneNumber: customerPhone.trim() || undefined,
       tripDate,
     };
 
@@ -125,7 +128,8 @@ function DriverTripNewInner() {
           destination: destination || undefined,
           weightTons: weightTons.trim() || undefined,
           purchaseOrder: purchaseOrder.trim() || undefined,
-          fareAmount: 0,
+          fareAmount: parseFloat(fareAmount) || 0,
+          customerPhoneNumber: customerPhone.trim() || undefined,
           tripDate: tripDate.toISOString(),
         });
         toast({
@@ -157,7 +161,8 @@ function DriverTripNewInner() {
           destination: destination || undefined,
           weightTons: weightTons.trim() || undefined,
           purchaseOrder: purchaseOrder.trim() || undefined,
-          fareAmount: 0,
+          fareAmount: parseFloat(fareAmount) || 0,
+          customerPhoneNumber: customerPhone.trim() || undefined,
           tripDate: tripDate.toISOString(),
         });
         toast({
@@ -191,13 +196,13 @@ function DriverTripNewInner() {
           <Input
             data-testid="trip-invoice"
             className="h-12 rounded-xl text-base ltr-numbers"
+            dir="ltr"
             value={invoiceNumber}
             onChange={(e) => {
-              const v = e.target.value.replace(/[^0-9]/g, "");
+              const v = e.target.value.replace(/[^a-zA-Z0-9\-]/g, "");
               setInvoiceNumber(v);
             }}
-            placeholder="0001"
-            inputMode="numeric"
+            placeholder="INV-0001"
           />
         </FormField>
 
@@ -260,6 +265,35 @@ function DriverTripNewInner() {
               dir="ltr"
             />
           )}
+        </FormField>
+
+        <FormField label={t("fareAmount")} testId="trip-fare">
+          <Input
+            data-testid="trip-fare"
+            className="h-12 rounded-xl text-base ltr-numbers"
+            value={fareAmount}
+            onChange={(e) => {
+              const v = e.target.value.replace(/[^0-9.]/g, "");
+              setFareAmount(v);
+            }}
+            placeholder={t("enterFare")}
+            inputMode="decimal"
+          />
+        </FormField>
+
+        <FormField label={t("customerPhone")} testId="trip-customer-phone">
+          <Input
+            data-testid="trip-customer-phone"
+            className="h-12 rounded-xl text-base ltr-numbers"
+            dir="ltr"
+            value={customerPhone}
+            onChange={(e) => {
+              const v = e.target.value.replace(/[^0-9+]/g, "");
+              setCustomerPhone(v);
+            }}
+            placeholder={t("enterCustomerPhone")}
+            inputMode="tel"
+          />
         </FormField>
 
         <FormField label={t("purchaseOrder")} testId="trip-purchase-order">

@@ -315,8 +315,8 @@ function DriverBottomNav() {
     { href: "/driver", label: t("home"), icon: Home, testId: "bottomnav-home" },
     { href: "/driver/trips/new", label: t("newTrip"), icon: Plus, testId: "bottomnav-new-trip" },
     { href: "/driver/trips", label: t("trips"), icon: LayoutDashboard, testId: "bottomnav-trips" },
+    { href: "/driver/earnings", label: t("earnings"), icon: DollarSign, testId: "bottomnav-earnings" },
     { href: "/driver/fuel", label: t("fuel"), icon: Fuel, testId: "bottomnav-fuel" },
-
   ];
 
   const handleLogout = async () => {
@@ -327,7 +327,7 @@ function DriverBottomNav() {
   return (
     <div className="fixed inset-x-0 bottom-0 z-50 bg-card/95 backdrop-blur-md border-t border-border safe-area-bottom">
       <div className="mx-auto max-w-md">
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-6">
           {items.map((it) => {
             const active = location === it.href;
             const Icon = it.icon;

@@ -133,7 +133,7 @@ export default function AdminTripApprovals() {
                     { key: "status", label: "الحالة" },
                     { key: "createdAt", label: "التاريخ" },
                   ],
-                  `hemays-trips-${new Date().toISOString().slice(0, 10)}`,
+                  `homais-trips-${new Date().toISOString().slice(0, 10)}`,
                   "الرحلات",
                 );
               }}
@@ -168,7 +168,7 @@ export default function AdminTripApprovals() {
                     { key: "status", label: "الحالة" },
                     { key: "createdAt", label: "التاريخ" },
                   ],
-                  `hemays-trips-${new Date().toISOString().slice(0, 10)}`,
+                  `homais-trips-${new Date().toISOString().slice(0, 10)}`,
                 );
               }}
               data-testid="button-export-trips-csv"

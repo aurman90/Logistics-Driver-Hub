@@ -162,7 +162,7 @@ export default function AdminExpenseReport() {
                         { key: "totalFuelLiters", label: "لترات الوقود" },
                         { key: "netProfit", label: "صافي الربح (ر.س)" },
                       ],
-                      `hemays-expenses-${new Date().toISOString().slice(0, 10)}`,
+                      `homais-expenses-${new Date().toISOString().slice(0, 10)}`,
                       "سجل المصروفات",
                     );
                   }}
@@ -193,7 +193,7 @@ export default function AdminExpenseReport() {
                         { key: "totalFuelLiters", label: "لترات الوقود" },
                         { key: "netProfit", label: "صافي الربح (ر.س)" },
                       ],
-                      `hemays-expenses-${new Date().toISOString().slice(0, 10)}`,
+                      `homais-expenses-${new Date().toISOString().slice(0, 10)}`,
                     );
                   }}
                   data-testid="button-export-csv"

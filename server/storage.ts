@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import {
   activityLogs,
   drivers,
@@ -153,12 +153,15 @@ export class DatabaseStorage implements IStorage {
   }
 
   async listTripsForDriver(driverId: number, limit: number, cursor?: number): Promise<Trip[]> {
-    const where = cursor ? and(eq(trips.driverId, driverId), gt(trips.id, cursor)) : eq(trips.driverId, driverId);
+    const conditions = [eq(trips.driverId, driverId)];
+    if (cursor) {
+      conditions.push(sql`${trips.id} < ${cursor}` as any);
+    }
 
     return db
       .select()
       .from(trips)
-      .where(where)
+      .where(and(...conditions))
       .orderBy(desc(trips.createdAt), desc(trips.id))
       .limit(limit);
   }
@@ -208,7 +211,9 @@ export class DatabaseStorage implements IStorage {
       conditions.push(sql`${trips.createdAt} >= ${new Date(fromDate)}` as any);
     }
     if (toDate) {
-      conditions.push(sql`${trips.createdAt} <= ${new Date(toDate)}` as any);
+      const endOfDay = new Date(toDate);
+      endOfDay.setHours(23, 59, 59, 999);
+      conditions.push(sql`${trips.createdAt} <= ${endOfDay}` as any);
     }
 
     const [row] = await db
@@ -458,8 +463,10 @@ export class DatabaseStorage implements IStorage {
       fuelConditions.push(sql`${fuelRecords.createdAt} >= ${new Date(fromDate)}`);
     }
     if (toDate) {
-      tripConditions.push(sql`${trips.createdAt} <= ${new Date(toDate)}`);
-      fuelConditions.push(sql`${fuelRecords.createdAt} <= ${new Date(toDate)}`);
+      const endOfDay = new Date(toDate);
+      endOfDay.setHours(23, 59, 59, 999);
+      tripConditions.push(sql`${trips.createdAt} <= ${endOfDay}`);
+      fuelConditions.push(sql`${fuelRecords.createdAt} <= ${endOfDay}`);
     }
     if (driverId) {
       tripConditions.push(eq(trips.driverId, driverId));
