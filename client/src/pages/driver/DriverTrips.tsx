@@ -1,6 +1,7 @@
 import { AppShell } from "@/components/AppShell";
 import { DriverGate } from "@/components/DriverGate";
 import { DriverTopBar } from "@/components/DriverTopBar";
+import { OfflineSyncBanner } from "@/components/OfflineSyncBanner";
 import { useDriverTrips, useUnreadCount } from "@/hooks/use-driver";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,8 @@ function DriverTripsInner() {
         unreadCount={unread?.count ?? 0}
         backHref="/driver"
       />
+
+      <OfflineSyncBanner />
 
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm text-muted-foreground">

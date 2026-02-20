@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { AppShell } from "@/components/AppShell";
 import { DriverGate } from "@/components/DriverGate";
 import { DriverTopBar } from "@/components/DriverTopBar";
@@ -9,7 +9,8 @@ import { useCreateDriverTrip, useDriverMe, useUnreadCount } from "@/hooks/use-dr
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import { useI18n, useT, type Lang } from "@/lib/i18n";
-import { Calendar } from "lucide-react";
+import { Calendar, WifiOff, Wifi } from "lucide-react";
+import { savePendingTrip, isOnline } from "@/lib/offlineQueue";
 
 const ORIGINS: Record<Lang, string[]> = {
   ar: [
@@ -75,41 +76,98 @@ function DriverTripNewInner() {
   const [purchaseOrder, setPurchaseOrder] = useState("");
   const [dateMode, setDateMode] = useState<"now" | "custom">("now");
   const [customDate, setCustomDate] = useState("");
+  const [online, setOnline] = useState(isOnline());
+  const [savingOffline, setSavingOffline] = useState(false);
+
+  useEffect(() => {
+    const onOnline = () => setOnline(true);
+    const onOffline = () => setOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
 
   const canSave = useMemo(() => invoiceNumber.trim().length >= 1, [invoiceNumber]);
 
   const onSave = async () => {
-    try {
-      const driverId = me?.id;
-      if (!driverId) {
-        toast({ title: t("driverDataUnavailable"), description: t("tryRelogin"), variant: "destructive" });
-        navigate("/driver/login");
-        return;
+    const driverId = me?.id;
+    if (!driverId) {
+      toast({ title: t("driverDataUnavailable"), description: t("tryRelogin"), variant: "destructive" });
+      navigate("/driver/login");
+      return;
+    }
+
+    const tripDate = dateMode === "custom" && customDate
+      ? new Date(customDate)
+      : new Date();
+
+    const tripData = {
+      driverId,
+      invoiceNumber: invoiceNumber.trim(),
+      origin: origin || undefined,
+      destination: destination || undefined,
+      weightTons: weightTons.trim() || undefined,
+      purchaseOrder: purchaseOrder.trim() || undefined,
+      fareAmount: 0,
+      tripDate,
+    };
+
+    if (!online) {
+      try {
+        setSavingOffline(true);
+        await savePendingTrip({
+          driverId,
+          invoiceNumber: invoiceNumber.trim(),
+          origin: origin || undefined,
+          destination: destination || undefined,
+          weightTons: weightTons.trim() || undefined,
+          purchaseOrder: purchaseOrder.trim() || undefined,
+          fareAmount: 0,
+          tripDate: tripDate.toISOString(),
+        });
+        toast({
+          title: t("tripSavedOffline"),
+          description: t("tripSavedOfflineDesc"),
+        });
+        navigate("/driver/trips");
+      } catch (e: any) {
+        toast({ title: t("saveFailed"), description: e?.message ?? t("unknownError"), variant: "destructive" });
+      } finally {
+        setSavingOffline(false);
       }
+      return;
+    }
 
-      const tripDate = dateMode === "custom" && customDate
-        ? new Date(customDate)
-        : new Date();
-
-      const created = await createTrip.mutateAsync({
-        driverId,
-        invoiceNumber: invoiceNumber.trim(),
-        origin: origin || undefined,
-        destination: destination || undefined,
-        weightTons: weightTons.trim() || undefined,
-        purchaseOrder: purchaseOrder.trim() || undefined,
-        fareAmount: 0,
-        tripDate,
-      });
-
+    try {
+      const created = await createTrip.mutateAsync(tripData);
       toast({
         title: t("tripSaved"),
         description: `${t("invoice")} ${created.invoiceNumber}`,
       });
-
       navigate("/driver/trips");
     } catch (e: any) {
-      toast({ title: t("saveFailed"), description: e?.message ?? t("unknownError"), variant: "destructive" });
+      try {
+        await savePendingTrip({
+          driverId,
+          invoiceNumber: invoiceNumber.trim(),
+          origin: origin || undefined,
+          destination: destination || undefined,
+          weightTons: weightTons.trim() || undefined,
+          purchaseOrder: purchaseOrder.trim() || undefined,
+          fareAmount: 0,
+          tripDate: tripDate.toISOString(),
+        });
+        toast({
+          title: t("tripSavedOffline"),
+          description: t("tripSavedOfflineDesc"),
+        });
+        navigate("/driver/trips");
+      } catch {
+        toast({ title: t("saveFailed"), description: e?.message ?? t("unknownError"), variant: "destructive" });
+      }
     }
   };
 
@@ -120,6 +178,13 @@ function DriverTripNewInner() {
         unreadCount={unread?.count ?? 0}
         backHref="/driver"
       />
+
+      {!online && (
+        <div className="flex items-center gap-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 p-3 text-sm text-amber-800 dark:text-amber-200" data-testid="offline-banner">
+          <WifiOff className="h-4 w-4 shrink-0" />
+          <span>{t("offlineMode")}</span>
+        </div>
+      )}
 
       <div className="space-y-4">
         <FormField label={t("invoiceNumber")} testId="trip-invoice">
@@ -229,10 +294,15 @@ function DriverTripNewInner() {
           <Button
             data-testid="trip-save"
             className="h-12 w-full rounded-xl text-base"
-            disabled={!canSave || createTrip.isPending}
+            disabled={!canSave || createTrip.isPending || savingOffline}
             onClick={onSave}
           >
-            {createTrip.isPending ? t("saving") : t("saveTrip")}
+            {createTrip.isPending || savingOffline
+              ? t("saving")
+              : !online
+                ? t("saveOffline")
+                : t("saveTrip")
+            }
           </Button>
           <Button
             data-testid="trip-cancel"

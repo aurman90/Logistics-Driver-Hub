@@ -3,6 +3,7 @@ import cookieParser from "cookie-parser";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
+import { generateAndSendDailySummary } from "./services/dailySummary";
 
 const app = express();
 const httpServer = createServer(app);
@@ -101,6 +102,32 @@ app.use((req, res, next) => {
     },
     () => {
       log(`serving on port ${port}`);
+      startDailySummaryScheduler();
     },
   );
 })();
+
+function startDailySummaryScheduler() {
+  const SUMMARY_HOUR = 21;
+
+  function scheduleNext() {
+    const now = new Date();
+    const next = new Date(now);
+    next.setHours(SUMMARY_HOUR, 0, 0, 0);
+    if (now >= next) {
+      next.setDate(next.getDate() + 1);
+    }
+    const delay = next.getTime() - now.getTime();
+    log(`Daily summary scheduled for ${next.toISOString()} (in ${Math.round(delay / 60000)} min)`);
+    setTimeout(async () => {
+      try {
+        await generateAndSendDailySummary();
+      } catch (err) {
+        console.error("[DailySummary] Scheduler error:", err);
+      }
+      scheduleNext();
+    }, delay);
+  }
+
+  scheduleNext();
+}

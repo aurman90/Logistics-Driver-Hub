@@ -4,6 +4,8 @@
 Hemays is an Arabic-first logistics management system for drivers and administrators. It supports driver mobile login via real SMS OTP, trip management, WhatsApp/SMS automated notifications, and a smart notification engine.
 
 ## Recent Changes
+- 2026-02-20: Added offline trip mode — drivers can save trips without internet (IndexedDB queue), auto-sync on reconnect, offline/sync banners in DriverDashboard/DriverTrips/DriverTripNew, SW background sync.
+- 2026-02-20: Added daily summary auto-send — scheduled WhatsApp/SMS to admin at 9 PM with trip/fuel/profit stats. Manual trigger via POST /api/admin/daily-summary/send. "إرسال الآن" button on admin dashboard.
 - 2026-02-20: Added maintenance management (maintenance_records table, CRUD admin page with vehicle linking, status tracking, cost, scheduled/completed dates, maintenance types).
 - 2026-02-20: Added inventory/items management (inventory_items table, CRUD admin page with categories, stock tracking, low-stock alerts, SKU, unit pricing, location tracking).
 - 2026-02-14: Added PWA support — manifest.json (Arabic RTL, standalone), service worker with network-first caching and offline SPA fallback, app icons (192/512), Apple/Android meta tags, SW registration in main.tsx.
@@ -43,8 +45,11 @@ Hemays is an Arabic-first logistics management system for drivers and administra
 - `server/services/twilio.ts` — Twilio SMS/WhatsApp client.
 - `server/services/whatsapp.ts` — WhatsApp message orchestration (templates + logging).
 - `server/services/notifications.ts` — Smart notification engine.
+- `server/services/dailySummary.ts` — Daily summary generator (trips/fuel/profit aggregation, WhatsApp send).
 - `server/replit_integrations/auth/` — Replit Auth (OIDC) integration.
 - `client/src/lib/i18n.tsx` — I18n provider, translations (ar/en), useT/useI18n hooks.
+- `client/src/lib/offlineQueue.ts` — IndexedDB offline trip queue (save/sync/pending management).
+- `client/src/components/OfflineSyncBanner.tsx` — Offline status and pending sync UI banner.
 
 ## Environment Variables / Secrets
 - `DATABASE_URL` — PostgreSQL connection string (auto-provisioned).

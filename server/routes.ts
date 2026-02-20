@@ -18,6 +18,7 @@ import { registerAuthRoutes, setupAuth } from "./replit_integrations/auth";
 import { sendTripSavedMessages, sendFuelRecordMessages } from "./services/whatsapp";
 import { notifyNewTrip } from "./services/notifications";
 import { sendSms, sendWhatsApp, sendVerifyOtp, checkVerifyOtp, isVerifyConfigured } from "./services/twilio";
+import { generateAndSendDailySummary } from "./services/dailySummary";
 
 const DRIVER_SESSION_COOKIE = "driver_session_token";
 
@@ -623,6 +624,17 @@ export async function registerRoutes(
         return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join(".") });
       }
       throw err;
+    }
+  });
+
+  app.post("/api/admin/daily-summary/send", requireAdmin, requirePermission("view_reports"), async (req: any, res) => {
+    try {
+      await generateAndSendDailySummary();
+      const admin = getAdminInfo(req);
+      await logActivity("admin", admin.id, admin.name, "send_daily_summary", "system", undefined, "Manual trigger");
+      res.json({ success: true, message: "تم إرسال الملخص اليومي" });
+    } catch (err: any) {
+      res.status(500).json({ message: err?.message ?? "فشل إرسال الملخص" });
     }
   });
 

@@ -1,19 +1,37 @@
+import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { useAdminNotifications } from "@/hooks/use-admin-notifications";
 import { useMessageLogs } from "@/hooks/use-admin-messaging";
 import { SectionHeader } from "@/components/SectionHeader";
 import { MetricCard } from "@/components/MetricCard";
-import { Bell, MessageSquareText, ShieldCheck } from "lucide-react";
+import { Bell, MessageSquareText, ShieldCheck, Send } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { formatDistanceToNow } from "date-fns";
 import { Link } from "wouter";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AdminHome() {
   const { data: notifications, isLoading: nLoading, isError: nError } = useAdminNotifications({ limit: 30 });
   const { data: logs, isLoading: lLoading, isError: lError } = useMessageLogs({ limit: 30 });
+  const { toast } = useToast();
+  const [sendingSummary, setSendingSummary] = useState(false);
 
   const unread = (notifications ?? []).filter((n) => !n.isRead).length;
+
+  const handleSendSummary = async () => {
+    setSendingSummary(true);
+    try {
+      await apiRequest("POST", "/api/admin/daily-summary/send");
+      toast({ title: "تم إرسال الملخص اليومي" });
+    } catch (e: any) {
+      toast({ title: "تعذر إرسال الملخص", description: e?.message, variant: "destructive" });
+    } finally {
+      setSendingSummary(false);
+    }
+  };
 
   return (
     <AppShell variant="admin" title="لوحة الإدارة">
@@ -43,6 +61,23 @@ export default function AdminHome() {
           tone="neutral"
         />
       </div>
+
+      <Card className="mt-4 glass rounded-3xl p-4 flex items-center justify-between gap-4" data-testid="admin-daily-summary-card">
+        <div>
+          <h3 className="text-sm font-semibold">الملخص اليومي</h3>
+          <p className="text-xs text-muted-foreground">إرسال ملخص الرحلات والمصروفات عبر واتساب للإدارة (يُرسل تلقائياً الساعة 9 مساءً)</p>
+        </div>
+        <Button
+          data-testid="btn-send-daily-summary"
+          size="sm"
+          onClick={handleSendSummary}
+          disabled={sendingSummary}
+          className="shrink-0 gap-2"
+        >
+          <Send className="h-4 w-4" />
+          {sendingSummary ? "جارٍ الإرسال..." : "إرسال الآن"}
+        </Button>
+      </Card>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <Card className="glass rounded-3xl p-5">

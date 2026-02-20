@@ -1,6 +1,7 @@
 import { AppShell } from "@/components/AppShell";
 import { DriverGate } from "@/components/DriverGate";
 import { DriverTopBar } from "@/components/DriverTopBar";
+import { OfflineSyncBanner } from "@/components/OfflineSyncBanner";
 import { useDriverMe, useDriverTrips, useUnreadCount } from "@/hooks/use-driver";
 import { MapPinned, Plus } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -32,6 +33,8 @@ function DriverDashboardInner() {
         title={`${t("hello")} ${driverName}`}
         unreadCount={unread?.count ?? 0}
       />
+
+      <OfflineSyncBanner />
 
       <Link
         href="/driver/trips/new"
