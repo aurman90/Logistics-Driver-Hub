@@ -4,6 +4,7 @@
 Homais is an Arabic-first logistics management system for drivers and administrators. It supports driver mobile login via real SMS OTP, trip management, WhatsApp/SMS automated notifications, and a smart notification engine.
 
 ## Recent Changes
+- 2026-02-20: Bug fixes — fixed cursor pagination (DESC ordering), date range off-by-one filter, added fare amount + customer phone fields to trip form, fixed dashboard trip count (uses earnings API), added /driver/earnings page with date filter, fixed export filenames to use 'homais', added earnings tab to bottom nav, fixed invoice input to accept alphanumeric (INV-0001 format).
 - 2026-02-20: Added offline trip mode — drivers can save trips without internet (IndexedDB queue), auto-sync on reconnect, offline/sync banners in DriverDashboard/DriverTrips/DriverTripNew, SW background sync.
 - 2026-02-20: Added daily summary auto-send — scheduled WhatsApp/SMS to admin at 9 PM with trip/fuel/profit stats. Manual trigger via POST /api/admin/daily-summary/send. "إرسال الآن" button on admin dashboard.
 - 2026-02-20: Added maintenance management (maintenance_records table, CRUD admin page with vehicle linking, status tracking, cost, scheduled/completed dates, maintenance types).
