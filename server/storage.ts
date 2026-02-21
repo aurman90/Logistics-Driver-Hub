@@ -123,6 +123,7 @@ export interface IStorage {
 
   // Seed
   seedIfEmpty(): Promise<void>;
+  ensureSuperAdmin(email: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -731,6 +732,12 @@ export class DatabaseStorage implements IStorage {
         ])
         .returning();
     }
+  }
+  async ensureSuperAdmin(email: string): Promise<void> {
+    await db
+      .update(users)
+      .set({ adminRole: "super_admin" })
+      .where(eq(users.email, email));
   }
 }
 

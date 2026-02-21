@@ -72,6 +72,9 @@ export async function registerRoutes(
   // Seed core data once on startup
   await storage.seedIfEmpty();
 
+  // Ensure the primary admin account has super_admin role
+  await storage.ensureSuperAdmin("aurman90@gmail.com");
+
   // --------------------------------------------
   // DRIVER OTP (VIA TWILIO VERIFY API — SMS PRIMARY, WHATSAPP FALLBACK)
   // --------------------------------------------
