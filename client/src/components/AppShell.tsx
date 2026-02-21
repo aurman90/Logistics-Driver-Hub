@@ -253,7 +253,7 @@ export function AppShell({
               </div>
 
               {nav.length > 0 && (
-                <nav className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-2">
+                <nav className="mt-4 grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
                   {nav.map((item) => {
                     const active =
                       location === item.href ||
@@ -264,7 +264,7 @@ export function AppShell({
                         href={item.href}
                         data-testid={item.testId}
                         className={cn(
-                          "group relative flex items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-sm font-semibold ring-1 transition-all duration-200",
+                          "group relative flex flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold ring-1 transition-all duration-200 sm:flex-row sm:gap-2 sm:rounded-2xl sm:px-3 sm:py-2.5 sm:text-sm",
                           active
                             ? "bg-gradient-to-br from-primary to-primary/85 text-primary-foreground ring-primary/20 shadow-sm"
                             : "bg-background/70 text-foreground ring-border hover:bg-background hover:shadow-sm",
@@ -272,7 +272,7 @@ export function AppShell({
                       >
                         <span
                           className={cn(
-                            "grid h-8 w-8 place-items-center rounded-xl transition-colors",
+                            "grid h-7 w-7 place-items-center rounded-lg transition-colors sm:h-8 sm:w-8 sm:rounded-xl",
                             active
                               ? "bg-white/15"
                               : "bg-secondary/80 group-hover:bg-secondary",
@@ -280,7 +280,7 @@ export function AppShell({
                         >
                           {item.icon}
                         </span>
-                        <span className="truncate">{item.label}</span>
+                        <span className="truncate max-w-full text-center">{item.label}</span>
                         {active && (
                           <Badge className="absolute -top-2 -left-2 hidden sm:inline-flex bg-accent text-accent-foreground shadow-sm">
                             الآن
